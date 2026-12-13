@@ -30,7 +30,7 @@ Provides the foundational lemmas shared across all `Solution` submodules:
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 /-- Empty matching witnesses `n = 0` on every vertex count `m`. -/
 theorem hasMonoNonNestedMatching_zero (m : ℕ) : HasMonoNonNestedMatching m 0 := by
@@ -411,4 +411,4 @@ theorem three_mul_sub_one_mem_lowerBounds (n : ℕ) (hn : 1 ≤ n) :
   by_contra hlt
   exact not_hasMonoNonNestedMatching_of_lt n m hn (not_le.mp hlt) hm
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

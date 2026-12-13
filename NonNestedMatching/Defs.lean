@@ -37,7 +37,7 @@ adds `HasNonNestedRamsey` so `Solution` builds independently of `Challenge`'s `s
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 variable {α : Type*} [LinearOrder α]
 
@@ -90,4 +90,4 @@ def HasNonNestedRamsey (m k n : ℕ) : Prop :=
 instance (m k n : ℕ) : Decidable (HasNonNestedRamsey m k n) := by
   unfold HasNonNestedRamsey; infer_instance
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

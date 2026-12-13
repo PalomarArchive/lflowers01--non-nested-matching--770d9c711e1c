@@ -19,7 +19,7 @@ module
 public import Solution
 
 /-!
-# Meaning, non-vacuity, arithmetic-lock, and axiom audit for `Arxiv.«2511.02892»`
+# Meaning, non-vacuity, arithmetic-lock, and axiom audit for `NonNestedMatching` (`arXiv:2511.02892`)
 
 Imports `Solution` (zero `sorry` declarations) and verifies:
 1. Upstream's five unit/regression test theorems from `NonNestedMatching.lean`.
@@ -33,7 +33,7 @@ Imports `Solution` (zero `sorry` declarations) and verifies:
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 /-! ## 1. Upstream unit/regression tests -/
 
@@ -137,4 +137,4 @@ theorem audit_concrete_offdiag_and_upper :
 #print axioms ramsey_non_nested_bounds
 #print axioms polarized_safe_horizon_obstruction
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

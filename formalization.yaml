@@ -9,8 +9,8 @@ project:
     least m such that every 2-colouring of the edges of the ordered complete graph on m
     vertices has a red non-nested k-matching or a blue non-nested n-matching, and let
     R_nn(n) = R*(n, n). Barát, Gyárfás, and Tóth (2024, doi:10.1002/jgt.23058,
-    arXiv:2210.10135v2) proved R*(2, n) = 2n + 1, R*(3, n) = 2n + 2, and R_nn(n) ≤ 4n - 3
-    (Theorem 2.18), noted the Cockayne–Lorimer (1975) lower bounds R*(k, n) ≥ 2n + k - 1
+    arXiv:2210.10135v2) proved R*(2, n) = 2n + 1 (n ≥ 2), R*(3, n) = 2n + 2 (n ≥ 3), and
+    R_nn(n) ≤ 4n - 3 for n ≥ 2 (Theorem 2.18), noted the Cockayne–Lorimer (1975) lower bounds R*(k, n) ≥ 2n + k - 1
     (1 ≤ k ≤ n) and R_nn(n) ≥ 3n - 1, and conjectured R_nn(n) = 3n - 1 (Conjecture 2.5;
     restated as Problem 1.1 by Barát in arXiv:2511.02892v1) and multicolour Conjecture 2.8
     (whose 2-colour specialization is R*(k, n) = 2n + k - 1 for 1 ≤ k ≤ n); Barát, Freschi,
@@ -92,8 +92,8 @@ sources:
     note: >-
       Poses diagonal Conjecture 2.5 (R_nn(n) = 3n - 1) and multicolour off-diagonal
       Conjecture 2.8, records the Cockayne–Lorimer lower bounds, and proves 2-colour
-      R*(2, n) = 2n + 1 (Theorem 2.9), R*(3, n) = 2n + 2 (Theorem 2.10), and the
-      crossing-matching upper bound R_nn(n) ≤ 4n - 3 (Theorem 2.18). Specializing Conjecture
+      R*(2, n) = 2n + 1 for n ≥ 2 (Theorem 2.9), R*(3, n) = 2n + 2 for n ≥ 3 (Theorem 2.10),
+      and the crossing-matching upper bound R_nn(n) ≤ 4n - 3 for n ≥ 2 (Theorem 2.18). Specializing Conjecture
       2.8 to t = 2 colours, we formalize rows k ≤ 3, extend safe-prefix deletion to
       single-hole prefixes on K_4 and K_7 with kernel-checked decision trees on m = 11 and
       m = 14 to resolve rows k = 4 and k = 5 for all n ≥ k, and lift row r = 5 to
@@ -146,7 +146,8 @@ related_formalizations:
     relationship: "builds-on"
     note: >-
       Core definitions (Nested, IsMatching, IsNonNestedMatching, HasMonoNonNestedMatching)
-      and their Decidable instances in namespace Arxiv.«2511.02892» are copied verbatim at
+      and their Decidable instances (in upstream namespace Arxiv.«2511.02892», placed in
+      canonical namespace NonNestedMatching here for lean4export/comparator compatibility) are copied verbatim at
       commit e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322 (file commit
       a8dbfb69c8c69d5a7a776872f1b6d058790de5a6, PR #9433); upstream's five regression test
       theorems (including n = 1 exactness ramsey_non_nested.variants.three_mul_sub_one_one)
@@ -158,17 +159,17 @@ status:
     native_decide in Solution.lean and NonNestedMatching/*.lean, versus six permitted sorry
     specification stubs in Challenge.lean, using only propext, Classical.choice, and
     Quot.sound):
-    (1) Arxiv.«2511.02892».ramsey_non_nested.variants.three_mul_sub_one_le_five, proving
+    (1) NonNestedMatching.ramsey_non_nested.variants.three_mul_sub_one_le_five, proving
     IsLeast {m | HasMonoNonNestedMatching m n} (3 * n - 1) for 1 ≤ n ≤ 5;
-    (2) Arxiv.«2511.02892».ramsey_non_nested_offdiag_four, proving
+    (2) NonNestedMatching.ramsey_non_nested_offdiag_four, proving
     IsLeast {m | HasNonNestedRamsey m 4 n} (2 * n + 3) for 4 ≤ n;
-    (3) Arxiv.«2511.02892».ramsey_non_nested_offdiag_five, proving
+    (3) NonNestedMatching.ramsey_non_nested_offdiag_five, proving
     IsLeast {m | HasNonNestedRamsey m 5 n} (2 * n + 4) for 5 ≤ n;
-    (4) Arxiv.«2511.02892».ramsey_non_nested_offdiag_le_five, proving
+    (4) NonNestedMatching.ramsey_non_nested_offdiag_le_five, proving
     IsLeast {m | HasNonNestedRamsey m k n} (2 * n + k - 1) for 1 ≤ k ≤ 5 and k ≤ n;
-    (5) Arxiv.«2511.02892».hasMonoNonNestedMatching_four_mul_sub_six, proving
+    (5) NonNestedMatching.hasMonoNonNestedMatching_four_mul_sub_six, proving
     HasMonoNonNestedMatching (4 * n - 6) n for 5 ≤ n; and
-    (6) Arxiv.«2511.02892».ramsey_non_nested_bounds, proving
+    (6) NonNestedMatching.ramsey_non_nested_bounds, proving
     3 * n - 1 ∈ lowerBounds {m | HasMonoNonNestedMatching m n} ∧
     HasMonoNonNestedMatching (max (3 * n - 1) (4 * n - 6)) n for 1 ≤ n.
     Unselected Lean modules export the general row-r lifting theorem
@@ -194,7 +195,7 @@ status:
     - "Classical.choice"
     - "Quot.sound"
   main_results:
-    - declaration: "Arxiv.«2511.02892».ramsey_non_nested.variants.three_mul_sub_one_le_five"
+    - declaration: "NonNestedMatching.ramsey_non_nested.variants.three_mul_sub_one_le_five"
       file: "Solution.lean"
       sorry_count: 0
       axioms:
@@ -202,7 +203,7 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "comparator.json"
-    - declaration: "Arxiv.«2511.02892».ramsey_non_nested_offdiag_four"
+    - declaration: "NonNestedMatching.ramsey_non_nested_offdiag_four"
       file: "Solution.lean"
       sorry_count: 0
       axioms:
@@ -210,7 +211,7 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "comparator.json"
-    - declaration: "Arxiv.«2511.02892».ramsey_non_nested_offdiag_five"
+    - declaration: "NonNestedMatching.ramsey_non_nested_offdiag_five"
       file: "Solution.lean"
       sorry_count: 0
       axioms:
@@ -218,7 +219,7 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "comparator.json"
-    - declaration: "Arxiv.«2511.02892».ramsey_non_nested_offdiag_le_five"
+    - declaration: "NonNestedMatching.ramsey_non_nested_offdiag_le_five"
       file: "Solution.lean"
       sorry_count: 0
       axioms:
@@ -226,7 +227,7 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "comparator.json"
-    - declaration: "Arxiv.«2511.02892».hasMonoNonNestedMatching_four_mul_sub_six"
+    - declaration: "NonNestedMatching.hasMonoNonNestedMatching_four_mul_sub_six"
       file: "Solution.lean"
       sorry_count: 0
       axioms:
@@ -234,7 +235,7 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "comparator.json"
-    - declaration: "Arxiv.«2511.02892».ramsey_non_nested_bounds"
+    - declaration: "NonNestedMatching.ramsey_non_nested_bounds"
       file: "Solution.lean"
       sorry_count: 0
       axioms:
@@ -283,12 +284,15 @@ fidelity:
     multicolour Conjecture 2.8 of arXiv:2210.10135v2 (p. 6) to t = 2 colours and rows
     1 ≤ k ≤ 5, and imposes 5 ≤ n on 4 * n - 6 (where [12] in arXiv:2512.15461v2 Section 3.2
     gives no explicit threshold and 4 * 4 - 6 = 10 < 11 = R_nn(4)).
-    (2) Module split and targeted Mathlib imports: Upstream imports FormalConjecturesUtil;
-    Challenge.lean and NonNestedMatching/Defs.lean replace this with seven targeted public
-    Mathlib.* imports while preserving elaborated types and Type* universe polymorphism, and
-    the proof development is split into root Solution.lean directly importing the eight
-    proof submodules NonNestedMatching/*.lean (also re-exported by NonNestedMatching.lean)
-    without importing Challenge.
+    (2) Canonical NonNestedMatching namespace, module split, and targeted Mathlib imports:
+    Upstream imports FormalConjecturesUtil and opens namespace Arxiv.«2511.02892», whose
+    guillemet/leading-zero identifier component cannot be decoded as a lean4export target
+    (comparator.invalid_declaration_name); Challenge.lean and NonNestedMatching/Defs.lean
+    replace FormalConjecturesUtil with seven targeted public Mathlib.* imports and place all
+    declarations in canonical namespace NonNestedMatching while preserving elaborated types
+    and Type* universe polymorphism, and the proof development is split into root
+    Solution.lean directly importing the eight proof submodules NonNestedMatching/*.lean
+    (also re-exported by NonNestedMatching.lean) without importing Challenge.
     (3) Zero-based Fin m indexing and upper-triangular colouring domain: Primary papers
     index vertices by {1, ..., m} and colour undirected edges of K_m, whereas
     Challenge.lean (following upstream) uses Fin m (order-isomorphic via i ↦ i + 1),
@@ -317,30 +321,30 @@ review:
     unpublished, or concurrent work is undetermined, and no priority claim is made.
 
 alignment:
-  namespace: "Arxiv.«2511.02892»"
+  namespace: "NonNestedMatching"
   statements:
     - source: >-
         Barát, Gyárfás, and Tóth (2024, Conjecture 2.5) and Barát (2025, Problem 1.1)
         restricted to 1 ≤ n ≤ 5: R_nn(n) = 3n - 1.
-      lean: "Arxiv.«2511.02892».ramsey_non_nested.variants.three_mul_sub_one_le_five"
+      lean: "NonNestedMatching.ramsey_non_nested.variants.three_mul_sub_one_le_five"
       module: "Solution"
       status: "proved"
     - source: >-
         Barát, Gyárfás, and Tóth (2024, Conjecture 2.8, 2-colour case, k = 4): for every
         n ≥ 4, R*(4, n) = 2n + 3.
-      lean: "Arxiv.«2511.02892».ramsey_non_nested_offdiag_four"
+      lean: "NonNestedMatching.ramsey_non_nested_offdiag_four"
       module: "Solution"
       status: "proved"
     - source: >-
         Barát, Gyárfás, and Tóth (2024, Conjecture 2.8, 2-colour case, k = 5): for every
         n ≥ 5, R*(5, n) = 2n + 4.
-      lean: "Arxiv.«2511.02892».ramsey_non_nested_offdiag_five"
+      lean: "NonNestedMatching.ramsey_non_nested_offdiag_five"
       module: "Solution"
       status: "proved"
     - source: >-
         Barát, Gyárfás, and Tóth (2024, Conjecture 2.8, 2-colour case, 1 ≤ k ≤ 5): for all
         1 ≤ k ≤ 5 and k ≤ n, R*(k, n) = 2n + k - 1.
-      lean: "Arxiv.«2511.02892».ramsey_non_nested_offdiag_le_five"
+      lean: "NonNestedMatching.ramsey_non_nested_offdiag_le_five"
       module: "Solution"
       status: "proved"
     - source: >-
@@ -348,12 +352,12 @@ alignment:
         and Tóth 2024 and independently proving the 4n - 6 bound reported in Section 3.2,
         pp. 14-15, of arXiv:2512.15461v2): every 2-coloured ordered complete graph on
         4n - 6 vertices contains a monochromatic non-nested matching of size n.
-      lean: "Arxiv.«2511.02892».hasMonoNonNestedMatching_four_mul_sub_six"
+      lean: "NonNestedMatching.hasMonoNonNestedMatching_four_mul_sub_six"
       module: "Solution"
       status: "proved"
     - source: >-
         Combined all-n diagonal bounds for n ≥ 1: 3n - 1 ∈ lowerBounds {m | HasMonoNonNestedMatching m n} ∧ HasMonoNonNestedMatching (max (3 * n - 1) (4 * n - 6)) n.
-      lean: "Arxiv.«2511.02892».ramsey_non_nested_bounds"
+      lean: "NonNestedMatching.ramsey_non_nested_bounds"
       module: "Solution"
       status: "proved"
 

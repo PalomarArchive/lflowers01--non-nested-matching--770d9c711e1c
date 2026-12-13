@@ -33,7 +33,7 @@ Proves:
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 /-- Empty `false`-matching witnesses `k = 0`. -/
 theorem hasNonNestedRamsey_zero_left (m n : ℕ) : HasNonNestedRamsey m 0 n :=
@@ -655,4 +655,4 @@ theorem hasMonoNonNestedMatching_four_mul_sub_six_aux (n : ℕ) (hn : 5 ≤ n) :
     HasMonoNonNestedMatching (4 * n - 6) n :=
   hasMonoNonNestedMatching_of_row (r := 5) (by decide) hasNonNestedRamsey_five n hn
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

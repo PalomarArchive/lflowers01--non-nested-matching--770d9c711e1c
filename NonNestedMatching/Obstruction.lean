@@ -36,7 +36,7 @@ Main exported theorems:
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 /-- Polarized 2-colouring on `Fin (3 * n - 1)` ($A = [0, n - 2]$, $B = [n - 1, 2n - 1]$,
 $C = [2n, 3n - 2]$): `false` on $A \times (A \cup B)$, `true` on $(B \cup C) \times C$, and
@@ -277,4 +277,4 @@ theorem polarized_safe_horizon_obstruction {n : ℕ} (hn : 3 ≤ n)
     exact Finset.card_le_card hsub
   omega
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

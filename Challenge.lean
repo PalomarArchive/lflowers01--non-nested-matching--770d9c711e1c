@@ -34,7 +34,7 @@ Adapted from `google-deepmind/formal-conjectures` at pinned commit
 `IsNonNestedMatching`, `HasMonoNonNestedMatching`, and their `Decidable` instances
 token-for-token, replaces `FormalConjecturesUtil` with seven targeted `Mathlib.*` imports,
 omits the open all-`n` declarations, adds the two-colour off-diagonal predicate
-`HasNonNestedRamsey`, and states the six proved declarations audited by `comparator.json`.
+`HasNonNestedRamsey`, and states the six proved declarations audited by `comparator.json` (in canonical namespace `NonNestedMatching` in place of upstream `Arxiv.«2511.02892»` for `lean4export`/`comparator` compatibility).
 
 Order the vertices of the complete graph $K_m$ as $1, 2, \dots, m$. Two independent edges $ij$
 and $st$ with $i < j$ and $s < t$ are *nested* if $i < s < t < j$ or $s < i < j < t$. A matching
@@ -55,7 +55,7 @@ We write the edge with endpoints $i < j$ as the pair `(i, j)`.
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 variable {α : Type*} [LinearOrder α]
 
@@ -155,4 +155,4 @@ theorem ramsey_non_nested_bounds (n : ℕ) (hn : 1 ≤ n) :
       HasMonoNonNestedMatching (max (3 * n - 1) (4 * n - 6)) n := by
   sorry
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

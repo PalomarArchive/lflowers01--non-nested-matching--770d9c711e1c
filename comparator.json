@@ -2,12 +2,12 @@
   "challenge_module": "Challenge",
   "solution_module": "Solution",
   "theorem_names": [
-    "Arxiv.«2511.02892».ramsey_non_nested.variants.three_mul_sub_one_le_five",
-    "Arxiv.«2511.02892».ramsey_non_nested_offdiag_four",
-    "Arxiv.«2511.02892».ramsey_non_nested_offdiag_five",
-    "Arxiv.«2511.02892».ramsey_non_nested_offdiag_le_five",
-    "Arxiv.«2511.02892».hasMonoNonNestedMatching_four_mul_sub_six",
-    "Arxiv.«2511.02892».ramsey_non_nested_bounds"
+    "NonNestedMatching.ramsey_non_nested.variants.three_mul_sub_one_le_five",
+    "NonNestedMatching.ramsey_non_nested_offdiag_four",
+    "NonNestedMatching.ramsey_non_nested_offdiag_five",
+    "NonNestedMatching.ramsey_non_nested_offdiag_le_five",
+    "NonNestedMatching.hasMonoNonNestedMatching_four_mul_sub_six",
+    "NonNestedMatching.ramsey_non_nested_bounds"
   ],
   "permitted_axioms": [
     "propext",

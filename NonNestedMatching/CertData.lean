@@ -28,7 +28,7 @@ Contains explicit `CertTree` witnesses verified in the Lean kernel by `decide` (
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 abbrev x5_0 : Fin 5 := ⟨0, by decide⟩
 abbrev x5_1 : Fin 5 := ⟨1, by decide⟩
@@ -2987,4 +2987,4 @@ theorem tree_14_5_opp_ok :
     verifyCertTree 5 5 tree_14_5_opp fixedF_14_5_opp fixedT_14_5_opp = true := by
   decide
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

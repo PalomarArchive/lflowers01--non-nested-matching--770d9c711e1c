@@ -34,7 +34,7 @@ Provides:
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 /-- Symmetry of `Nested`. -/
 theorem Nested.symm {α : Type*} [LinearOrder α] {e f : α × α} (h : Nested e f) : Nested f e :=
@@ -373,4 +373,4 @@ theorem hasMonoNonNestedMatching_of_row {r : ℕ} (hr : 1 ≤ r)
   rw [heq]
   exact hasNonNestedRamsey_of_row hr hRow (n + n) n n rfl hn hn
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

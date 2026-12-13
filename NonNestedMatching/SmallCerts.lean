@@ -32,7 +32,7 @@ Proves:
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 /-- Explicit two-edge non-nested matching `{e, f}` from endpoint order and disjointness. -/
 theorem pair_isNonNestedMatching {α : Type*} [LinearOrder α] {e f : α × α}
@@ -451,4 +451,4 @@ theorem hasMonoNonNestedMatching_five_of_offdiag34 (h34 : HasNonNestedRamsey 10 
           · exact hF_same _ (by decide))
       exact ⟨M, hcM, hNN, false, hb⟩
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

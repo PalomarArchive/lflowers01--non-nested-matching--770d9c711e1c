@@ -26,7 +26,7 @@ public import NonNestedMatching.SmallCerts
 public import NonNestedMatching.OffDiagonal
 
 /-!
-# Solution root module for `Arxiv.«2511.02892»`
+# Solution root module for `NonNestedMatching` (`arXiv:2511.02892`)
 
 Assembles and exports the shared definitions (`NonNestedMatching/Defs.lean`, adapted from
 `FormalConjectures/Arxiv/2511.02892/NonNestedMatching.lean` at commit
@@ -37,7 +37,7 @@ complete `sorry`-free proofs of all six headline theorems in `Challenge.lean` / 
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 /-- Exact diagonal values $R_{\mathrm{nn}}(n) = 3n - 1$ for $1 \le n \le 5$
 ([Conjecture 2.5](https://arxiv.org/pdf/2210.10135v2#page=5) of Barát, Gyárfás and Tóth;
@@ -115,4 +115,4 @@ theorem ramsey_non_nested_bounds (n : ℕ) (hn : 1 ≤ n) :
     rw [hmax]
     exact (ramsey_non_nested.variants.three_mul_sub_one_le_five n hn (by omega)).1
 
-end Arxiv.«2511.02892»
+end NonNestedMatching

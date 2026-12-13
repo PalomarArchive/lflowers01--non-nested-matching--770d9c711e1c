@@ -27,7 +27,7 @@ quotient operations inside the boolean checker).
 
 @[expose] public section
 
-namespace Arxiv.«2511.02892»
+namespace NonNestedMatching
 
 /-- Binary decision tree over edge colours `c (u, v) : Bool` on `Fin m`. -/
 inductive CertTree (m : ℕ) where
@@ -159,4 +159,4 @@ theorem verifyCertTree_sound {m k n : ℕ} {t : CertTree m}
       · exact hc
       · exact hT e he'
 
-end Arxiv.«2511.02892»
+end NonNestedMatching
