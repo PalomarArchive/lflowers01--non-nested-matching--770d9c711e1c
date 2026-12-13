@@ -1,0 +1,631 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black,citecolor=blue!55!black]{hyperref}
+\hypersetup{
+  pdftitle={Off-Diagonal Ordered Ramsey Numbers, Improved General Upper Bounds, and Safe-Subset Horizon Obstructions for Non-Nested Matchings},
+  pdfauthor={Lucas Flowers},
+  pdfkeywords={Ramsey theory, ordered graphs, non-nested matchings, queue layouts, Lean 4, formal verification}
+}
+\emergencystretch=2em
+\Urlmuskip=0mu plus 2mu\relax
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Rnn}{R_{\mathrm{nn}}}
+\newcommand{\Gpolar}{G_{\mathrm{polar}}}
+\newcommand{\Fin}{\operatorname{Fin}}
+\newcommand{\gl}{\guillemotleft}
+\newcommand{\gr}{\guillemotright}
+\let\origtexttt\texttt
+\renewcommand{\texttt}[1]{\textup{\origtexttt{#1}}}
+
+\title[Non-Nested Matchings in Ordered Complete Graphs]{Off-Diagonal Ordered Ramsey Numbers, Improved General Upper Bounds, and Safe-Subset Horizon Obstructions for Non-Nested Matchings}
+\author{Lucas Flowers}
+\address{Purdue University, West Lafayette, IN, USA}
+\email{flower58@purdue.edu}
+\thanks{AI assistance: Under the direction of the human author (who takes sole responsibility for the content), \texttt{gemini-4-carbon} (Google DeepMind, via T3 Code's emulated Antigravity driver) carried out literature screening, finite certificate search, proof construction, Lean~4 formalization, standalone Python verification, and manuscript drafting; \texttt{gemini-4-neon} (Google DeepMind) executed a separate read-only prior-art audit; and \texttt{gpt-6.2-sol} (OpenAI Codex CLI) executed read-only pre-submission editorial review; see Section~\ref{sec:ai}.}
+\subjclass[2020]{Primary 05C55; Secondary 05C70, 68V20}
+\keywords{Ramsey theory, ordered graphs, non-nested matchings, queue layouts, Lean 4, formal verification}
+\date{December 13, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Order the vertices of $K_m$ as $1 < \dots < m$. Disjoint edges $ij$ ($i < j$) and $st$ ($s < t$) are nested if $i < s < t < j$ or $s < i < j < t$. Let $R^*(k,n)$ be the least $m$ so every $2$-colouring of $E(K_m)$ has a red non-nested $k$-matching or blue non-nested $n$-matching, and set $\Rnn(n) = R^*(n,n)$. We prove $\Rnn(n) = 3n - 1$ for $1 \le n \le 5$, prove the two-colour infinite off-diagonal families $R^*(4,n) = 2n + 3$ ($n \ge 4$), $R^*(5,n) = 2n + 4$ ($n \ge 5$), and $R^*(k,n) = 2n + k - 1$ ($1 \le k \le 5$, $k \le n$), and deduce $\Rnn(n) \le 4n - 6$ for $n \ge 5$ (so $3n - 1 \le \Rnn(n) \le \max(3n - 1, 4n - 6)$ for $n \ge 1$) via off-diagonal row lifting. On $\Gpolar(n)$ ($n \ge 3$, $3n - 1$ vertices), we prove $2(a + b) \le |S|$ for colour-independent safe red/blue matchings on every $|S| \le n - 2$, excluding non-empty reductions obeying $|S| \le \min(2a + b, a + 2b)$ at any fixed horizon $H$ via $n \ge H + 2$. The six Ramsey theorems and $2(a + b) \le |S|$ are verified in Lean~4 (v4.36.0, Mathlib v4.36.0) with zero \texttt{sorry} or \texttt{native\_decide} in \texttt{Solution.lean} and \texttt{NonNestedMatching/*.lean}, settling two-colour rows $k = 4, 5$ of Conjecture~2.8 of Bar\'at, Gy\'arf\'as, and T\'oth (2024) and independently proving the $4n - 6$ bound reported after Frankl, Kov\'acs, K\"odm\"on, Szab\'o, and Z\'olomy.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}\label{sec:intro}
+
+In a classical theorem of Ramsey theory, Cockayne and Lorimer~\cite{CL75} proved that for integers $1 \le k \le n$, the least integer $m$ such that every red/blue edge-colouring of $K_m$ contains a red $k$-matching or a blue $n$-matching is $2n + k - 1$, giving $3n - 1$ on the diagonal $k = n$. When the vertex set of $K_m$ is equipped with a linear order $1 < 2 < \dots < m$, two independent edges $e = (i,j)$ ($i < j$) and $f = (s,t)$ ($s < t$) fall into one of three ordered relative positions: \emph{separated} ($j < s$ or $t < i$), \emph{crossing} ($i < s < j < t$ or $s < i < t < j$), or \emph{nested} ($i < s < t < j$ or $s < i < j < t$). A matching is \emph{non-nested} if no two of its edges are nested; equivalently, its edges form a $1$-queue layout in the sense of graph drawing, or a $1221$-avoiding partial matching.
+
+Bar\'at, Gy\'arf\'as, and T\'oth~\cite{BGT24} initiated the systematic study of monochromatic pattern-avoiding matchings in ordered complete graphs. Writing $R^*(k,n)$ for the least $m$ such that every red/blue colouring of the ordered $K_m$ contains a red non-nested $k$-matching or a blue non-nested $n$-matching, and $\Rnn(n) = R^*(n,n)$ on the diagonal, they observed that the unordered Cockayne--Lorimer construction yields $\Rnn(n) \ge 3n - 1$ and $R^*(k,n) \ge 2n + k - 1$ for $1 \le k \le n$, proved $R^*(2,n) = 2n + 1$ (\cite[Theorem~2.9]{BGT24}), $R^*(3,n) = 2n + 2$ (\cite[Theorem~2.10]{BGT24}), and the crossing-matching bound $\Rnn(n) \le 4n - 3$ (\cite[Theorem~2.18]{BGT24}), and posed two central conjectures:
+\begin{itemize}[leftmargin=2em]
+  \item \textbf{Conjecture~2.5 of~\cite{BGT24}} (proposed by Bar\'at as Problem~1.1 in Onderko's workshop collection~\cite{Bar25}, which states the elementary bounds $3n - 1 \le \Rnn(n) \le 4n - 2$, describes an informal improvement by a small constant, and reports small-case checks through $n = 5$ or $6$, and catalogued in \texttt{google-deepmind/\allowbreak formal-conjectures}~\cite{FC26}): $\Rnn(n) = 3n - 1$ for every $n \ge 1$.
+  \item \textbf{Conjecture~2.8 of~\cite{BGT24}} (specialized from $t$ colours to $t = 2$ colours): $R^*(k,n) = 2n + k - 1$ for all $1 \le k \le n$.
+\end{itemize}
+Unlike non-crossing and non-separated matchings, where $3n - 1$ follows cleanly by short inductive arguments~\cite[Theorems~2.12 and~2.15]{BGT24}, non-nested matchings resist direct vertex-deletion inductions even for small $n$, and the full diagonal Conjecture~2.5 remains open.
+
+In this paper we combine safe-subset deletion with single-hole prefix cascades and kernel-verified finite decision trees to establish three main Ramsey theorems (comprising six declarations audited by \texttt{comparator.json}) and a companion safe-horizon inequality in Lean~4 (\texttt{v4.36.0}) with Mathlib (\texttt{v4.36.0}, arXiv categories \texttt{math.CO} and \texttt{cs.LO}). Throughout our Lean formalization, vertices of $K_m$ are indexed by $\Fin m = \{0, \dots, m - 1\}$, red corresponds to \texttt{false}, and blue corresponds to \texttt{true}.
+
+\begin{theorem}[Exact diagonal values for $1 \le n \le 5$]\label{thm:diag-le-five}
+For every integer $n$ with $1 \le n \le 5$, the least $m \in \mathbb{N}$ satisfying $\operatorname{HasMonoNonNestedMatching}(m,n)$ is $3n - 1$; that is, $\Rnn(n) = 3n - 1$ for $1 \le n \le 5$ ($\Rnn(1) = 2$, $\Rnn(2) = 5$, $\Rnn(3) = 8$, $\Rnn(4) = 11$, and $\Rnn(5) = 14$, formalized as \texttt{ramsey\_\allowbreak non\_\allowbreak nested.\allowbreak variants.\allowbreak three\_\allowbreak mul\_\allowbreak sub\_\allowbreak one\_\allowbreak le\_\allowbreak five}).
+\end{theorem}
+
+\begin{theorem}[Infinite off-diagonal families for $1 \le k \le 5$]\label{thm:offdiag-main}
+The two-colour specialization of Conjecture~2.8 of Bar\'at, Gy\'arf\'as, and T\'oth~\cite{BGT24} holds for all $1 \le k \le 5$ and $k \le n$:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item For every $n \ge 4$, $R^*(4,n) = 2n + 3$ \textup{(}\texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak offdiag\_\allowbreak four}\textup{)}.
+  \item For every $n \ge 5$, $R^*(5,n) = 2n + 4$ \textup{(}\texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak offdiag\_\allowbreak five}\textup{)}.
+  \item Unified across $1 \le k \le 5$ and $k \le n$, $R^*(k,n) = 2n + k - 1$ \textup{(}\texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak offdiag\_\allowbreak le\_\allowbreak five}\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[General diagonal bounds]\label{thm:bounds-main}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item For every integer $n \ge 5$, every $2$-colouring of the ordered complete graph on $4n - 6$ vertices contains a monochromatic non-nested matching of size $n$; thus $\Rnn(n) \le 4n - 6$ \textup{(}\texttt{hasMonoNonNestedMatching\_\allowbreak four\_\allowbreak mul\_\allowbreak sub\_\allowbreak six}\textup{)}.
+  \item For every integer $n \ge 1$, $3n - 1 \le \Rnn(n) \le \max(3n - 1, 4n - 6)$ \textup{(}\texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak bounds}\textup{)}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Polarized safe-horizon obstruction]\label{thm:obstruction-main}
+For every integer $n \ge 3$, let $\Gpolar(n)$ be the $2$-colouring \texttt{polarColoring\,n} on $\Fin(3n - 1)$ defined in Definition~\ref{def:polar}. Under the colour-independent safety predicate $\operatorname{IsSafeEdge}(S,\cdot)$ of Definition~\ref{def:safe-edge}(1), for every subset $S \subseteq \Fin(3n - 1)$ with $|S| \le n - 2$, every safe red non-nested matching $M_R$ in $S$ ($a = |M_R|$) and every safe blue non-nested matching $M_B$ in $S$ ($b = |M_B|$) satisfy
+\[
+  2(a + b) \le |S| \qquad \textup{(}\texttt{polarized\_\allowbreak safe\_\allowbreak horizon\_\allowbreak obstruction}\textup{)}.
+\]
+As an arithmetic consequence (derived in Section~\ref{sec:obstruction}), no non-empty subset $S$ with $|S| \le n - 2$ on $\Gpolar(n)$ satisfies the decrement inequality $|S| \le \min(2a + b,\, a + 2b)$, excluding a universal initial step of this colour-independent safe-subset kind at any fixed horizon $H$ by taking $n \ge H + 2$.
+\end{theorem}
+
+\paragraph{\textbf{Prior work and scope of contribution.}}
+The lower bounds $\Rnn(n) \ge 3n - 1$ and $R^*(k,n) \ge 2n + k - 1$ are classical from Cockayne and Lorimer~\cite{CL75} and noted in~\cite[Section~2.2]{BGT24}; the exact two-colour rows $k = 2, 3$ and hence $\Rnn(n) = 3n - 1$ for $n \le 3$ were proved in~\cite[Theorems~2.9--2.10]{BGT24}, and upstream \texttt{NonNestedMatching.lean}~\cite{FC26} formalized the definitions and proved $n = 1$. Finite diagonal checks without Lean formalization were previously reported through $n = 5$ or $6$ in~\cite{Bar25}, with a lower-bound colouring witness at $(n,m) = (6,16)$ in~\cite{Tom26}, across $12$ finite $(k,\ell)$ pairs ($3$ diagonal for $n = 4, 5, 6$ and $9$ strictly off-diagonal) via PySAT in~\cite{US26}, and for $4 \le n \le 7$ via SAT/DRAT certificates in~\cite{Kog26}; we make no priority claim on finite $n \le 5$ ($n = 6, 7$ are externally SAT/DRAT-checked by Kogaion~\cite{Kog26} outside this Lean package's exact diagonal range and remain unformalized in Lean, while $n \ge 8$ remains open overall), where Theorem~\ref{thm:diag-le-five} establishes $1 \le n \le 5$ in Lean~4 without \texttt{native\_decide} to supply the base cases for our infinite off-diagonal inductions. In~\cite[Section~3.2, pp.~14--15]{BFT25}, Bar\'at, Freschi, and T\'oth reported as secondary source an unpublished personal communication~\cite{FKKSZ} of Frankl, Kov\'acs, K\"odm\"on, Szab\'o, and Z\'olomy improving the constant $3$ in $4n - 3$ to $6$ (without a published proof or explicit $n$-threshold; $n \ge 5$ is the applicable domain), and proved conditionally on their single-colour Tur\'an Conjecture~2.6 that $\Rnn(n) \le (2 + \sqrt{3})n$~\cite[Lemma~3.3]{BFT25}. Plain Tur\'an Conjecture~2.6 has since been proved for $k = 3, 4$ by Jandhyala~\cite{Jan26} (who also refuted its strong form at $k = 4$), proved in Lean~4 for $k = 3$ by Geng~\cite{Gen26}, and disproved for all $k \ge 5$ by de~Castro~\cite{dC26a} (with positive excess for all $m \ge 2k + 1$ and $\Theta(k^2)$ excess for $m \ge 2k + 2\lfloor(k+1)/3\rfloor - 3$), blocking the conditional Tur\'an route to $(2 + \sqrt{3})n$. Related works address $3$-colour counterexamples on $K_{10}$~\cite{dC26b,OMA26}, size-two Ramsey multiplicity~\cite{Zhe26}, and crossing matchings~\cite{FB26}; full provenance details appear in Section~\ref{sec:related}.
+
+\section{Definitions and conventions}\label{sec:defs}
+
+We record the conventions fixed by \texttt{Challenge.lean} and the shared definitions module (\texttt{Defs.lean} in \texttt{NonNestedMatching/}), which match the upstream module in \texttt{google-deepmind/\allowbreak formal-conjectures}~\cite{FC26} token-for-token on all shared definitions.
+
+\begin{definition}\label{def:nonnested}
+Let $(\alpha, <)$ be a linear order.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item Two ordered pairs $e = (e_1, e_2)$ and $f = (f_1, f_2)$ in $\alpha \times \alpha$ are \emph{nested} ($\operatorname{Nested}(e,f)$) if
+  \[
+    (e_1 < f_1 \wedge f_2 < e_2) \;\vee\; (f_1 < e_1 \wedge e_2 < f_2).
+  \]
+  \item A finite set $M \subseteq \alpha \times \alpha$ is a \emph{matching} ($\operatorname{IsMatching}(M)$) if $e_1 < e_2$ for every $e \in M$, and for all $e, f \in M$ with $e \ne f$, all four endpoint inequalities $e_1 \ne f_1$, $e_1 \ne f_2$, $e_2 \ne f_1$, and $e_2 \ne f_2$ hold.
+  \item A finite set $M \subseteq \alpha \times \alpha$ is a \emph{non-nested matching} ($\operatorname{IsNonNestedMatching}(M)$) if $\operatorname{IsMatching}(M)$ holds and $\neg\operatorname{Nested}(e,f)$ holds for all $e, f \in M$.
+  \item For $m, k, n \in \mathbb{N}$, write $\Fin m = \{0, 1, \dots, m - 1\}$ with its canonical order (order-isomorphic to $\{1, \dots, m\}$ via $i \mapsto i + 1$). A $2$-colouring is a function $c : \Fin m \times \Fin m \to \mathrm{Bool}$, identifying \texttt{false} with \emph{red} and \texttt{true} with \emph{blue}. The predicate $\operatorname{HasNonNestedRamsey}(m,k,n)$ asserts that for every colouring $c$, there exists a non-nested matching $M$ on $\Fin m$ either of size $k$ with $c(e) = \mathtt{false}$ on $M$, or of size $n$ with $c(e) = \mathtt{true}$ on $M$. The diagonal predicate $\operatorname{HasMonoNonNestedMatching}(m,n)$ asserts that for every $c$, there exist $M$ and $b \in \mathrm{Bool}$ with $|M| = n$, $\operatorname{IsNonNestedMatching}(M)$, and $c(e) = b$ on $M$.
+  \item For integers $k, n \ge 1$, $R^*(k,n)$ and $\Rnn(n) = R^*(n,n)$ denote the least elements $m \in \mathbb{N}$ of the respective sets
+  \[
+    \{m \mid \operatorname{HasNonNestedRamsey}(m,k,n)\}, \qquad \{m \mid \operatorname{HasMonoNonNestedMatching}(m,n)\}.
+  \]
+\end{enumerate}
+\end{definition}
+
+Several encoding conventions merit explicit note. Because $\operatorname{IsMatching}(M)$ enforces $e_1 < e_2$ on every $e \in M$, self-loops $(i,i)$ and lower-triangular pairs $(j,i)$ ($j > i$) can never belong to $M$; hence values of $c$ at pairs with $\neg(i < j)$ are never read (verified formally in \texttt{Audit.lean} via \texttt{hasMonoNonNestedMatching\_\allowbreak iff\_\allowbreak upperTri} and \texttt{hasNonNestedRamsey\_\allowbreak iff\_\allowbreak upperTri}). Likewise, at $e = f$, $\operatorname{Nested}(e,e)$ is false by irreflexivity of $<$, so quantifying over all $e, f \in M$ coincides with quantifying over distinct pairs. All expressions in $\mathbb{N}$ are guarded against truncated subtraction: for the empty matching $M = \emptyset$, $n = 0$ witnesses $\operatorname{HasMonoNonNestedMatching}(m,0)$ for every $m \ge 0$, while for the off-diagonal predicate $k = 0$ witnesses $\operatorname{HasNonNestedRamsey}(m,0,n)$ and $n = 0$ witnesses $\operatorname{HasNonNestedRamsey}(m,k,0)$ for all $m, k, n \ge 0$; accordingly, headline theorems impose $1 \le n$ and $1 \le k \le n$. In Theorem~\ref{thm:bounds-main}(i), $4n - 6$ is stated for $n \ge 5$ (since $4n - 6 < 3n - 1$ for $1 \le n \le 4$), while $\max_{\mathbb{N}}(3n - 1, 4n - 6) = \max_{\mathbb{Z}}(3n - 1, 4n - 6)$ holds for every $n \ge 1$.
+
+\begin{lemma}[Endpoint co-monotonicity]\label{lem:right-strictmono}
+Over any linear order $(\alpha, <)$, a finite set $M \subseteq \alpha \times \alpha$ satisfies $\operatorname{IsNonNestedMatching}(M)$ if and only if $\operatorname{IsMatching}(M)$ holds and for all $e, f \in M$, $e_1 < f_1$ implies $e_2 < f_2$ \textup{(}\texttt{isNonNestedMatching\_\allowbreak iff\_\allowbreak right\_\allowbreak strictMono}\textup{)}.
+\end{lemma}
+\begin{proof}
+Suppose $\operatorname{IsNonNestedMatching}(M)$ holds and let $e, f \in M$ satisfy $e_1 < f_1$. Then $e \ne f$, so matching disjointness yields $e_2 \ne f_2$. By trichotomy of $<$, either $e_2 < f_2$ or $f_2 < e_2$; the latter gives $e_1 < f_1 \wedge f_2 < e_2$, contradicting $\neg\operatorname{Nested}(e,f)$. Conversely, suppose $\operatorname{IsMatching}(M)$ holds and $e_1 < f_1 \implies e_2 < f_2$ for all $e, f \in M$. If $\operatorname{Nested}(e,f)$ held for some $e, f \in M$, then either $e_1 < f_1 \wedge f_2 < e_2$ or $f_1 < e_1 \wedge e_2 < f_2$, each contradicting strict monotonicity of the right endpoints.
+\end{proof}
+
+\begin{proposition}[Sorted-endpoint parameterization]\label{prop:sorted-seq}
+Over any linear order $(\alpha, <)$ and any $k \in \mathbb{N}$, a finite set $M \subseteq \alpha \times \alpha$ satisfies $|M| = k$ and $\operatorname{IsNonNestedMatching}(M)$ if and only if there exist strictly increasing maps $u, v : \Fin k \to \alpha$ such that $u(i) < v(i)$ for all $i$, $u(i) \ne v(j)$ for all $i, j$, and $M = \{(u(i), v(i)) : i \in \Fin k\}$ \textup{(}\texttt{card\_\allowbreak and\_\allowbreak isNonNestedMatching\_\allowbreak iff\_\allowbreak exists\_\allowbreak strictMono}\textup{)}.
+\end{proposition}
+\begin{proof}
+If $|M| = k$ and $\operatorname{IsNonNestedMatching}(M)$, the left-coordinate map $e \mapsto e_1$ is injective on $M$ by $\operatorname{IsMatching}(M)$, so $L = \{e_1 : e \in M\}$ has size $k$. Enumerating $L$ in strictly increasing order produces $u : \Fin k \to \alpha$; assigning $v(i)$ to be the partner of $u(i)$ in $M$ gives $u(i) < v(i)$, $u(i) \ne v(j)$ for all $i, j$ (by $u(i) < v(i)$ when $i = j$ and matching disjointness when $i \ne j$), and $v$ strictly increasing by Lemma~\ref{lem:right-strictmono}. Conversely, given strictly increasing $u, v$ with $u(i) < v(i)$ and $u(i) \ne v(j)$, injectivity of $u$ makes $i \mapsto (u(i), v(i))$ injective, so its image $M$ has cardinality $k$; for $i \ne j$, $u(i) \ne u(j)$, $v(i) \ne v(j)$, $u(i) \ne v(j)$, and $v(i) \ne u(j)$ hold, and $u(i) < u(j) \iff i < j \implies v(i) < v(j)$ yields $\operatorname{IsNonNestedMatching}(M)$ by Lemma~\ref{lem:right-strictmono}.
+\end{proof}
+
+\begin{lemma}[Symmetries and order liftings]\label{lem:symmetries}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item \textup{(Strict-monotone lifting and host monotonicity)} Any strictly increasing map $\phi : \alpha \to \beta$ between linear orders maps a non-nested matching $M$ on $\alpha$ bijectively to a non-nested matching $\phi_* M = \{(\phi(u),\phi(v)) : (u,v) \in M\}$ of the same cardinality. In particular, $m \le m'$ implies host monotonicity for both Ramsey predicates.
+  \item \textup{(Diagonal equivalence and colour-flip symmetry)} For all $m, k, n \in \mathbb{N}$,
+  \[
+    \operatorname{HasMonoNonNestedMatching}(m,n) \iff \operatorname{HasNonNestedRamsey}(m,n,n),
+  \]
+  and $\operatorname{HasNonNestedRamsey}(m,k,n) \iff \operatorname{HasNonNestedRamsey}(m,n,k)$.
+  \item \textup{(Order-reversal duality)} On $\Fin m$, define $\rho(x) = m - 1 - x$ and $\operatorname{revEdge}(u,v) = (\rho(v), \rho(u))$. Then $\operatorname{revEdge}$ is an involution preserving upper-triangularity ($u < v \iff \rho(v) < \rho(u)$), cardinality, and $\operatorname{IsNonNestedMatching}$, so $c$ and $c^{\mathrm{rev}}(e) = c(\operatorname{revEdge}(e))$ have identical monochromatic non-nested matching numbers in each colour.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(i), strict monotonicity of $\phi$ implies injectivity on $\alpha$ and on $\alpha \times \alpha$, preserves $e_1 < e_2$ and 4-way endpoint inequality, and satisfies $\phi(e_1) < \phi(f_1) \iff e_1 < f_1 \implies e_2 < f_2 \implies \phi(e_2) < \phi(f_2)$, so Lemma~\ref{lem:right-strictmono} applies; restricting any colouring on $\Fin m'$ along the inclusion $\Fin m \hookrightarrow \Fin m'$ yields host monotonicity. Part~(ii) follows on splitting $b \in \{\mathtt{false}, \mathtt{true}\}$ and negating $c \mapsto \neg c$. For~(iii), $\rho(\rho(x)) = x$ and $\rho(x) < \rho(y) \iff y < x$; hence $u < v \iff \rho(v) < \rho(u)$, and $\operatorname{Nested}(\operatorname{revEdge}(e), \operatorname{revEdge}(f)) \iff \operatorname{Nested}(e,f)$ by reversing strict inequalities.
+\end{proof}
+
+\begin{proposition}[Cockayne--Lorimer~\cite{CL75}; cf.~{\cite[Section~2.2]{BGT24}}]\label{prop:lower-bounds}
+For all integers $k, n \ge 1$ and $m < 2n + k - 1$, $\neg\operatorname{HasNonNestedRamsey}(m,k,n)$ holds \textup{(}\texttt{not\_\allowbreak hasNonNestedRamsey\_\allowbreak of\_\allowbreak lt}\textup{)}; hence $2n + k - 1$ is a lower bound on $\{m \mid \operatorname{HasNonNestedRamsey}(m,k,n)\}$, and $3n - 1$ is a lower bound on $\{m \mid \operatorname{HasMonoNonNestedMatching}(m,n)\}$.
+\end{proposition}
+\begin{proof}
+Define $c : \Fin m \times \Fin m \to \mathrm{Bool}$ by $c(i,j) = \operatorname{decide}(k - 1 \le i)$. Let $M$ be any monochromatic matching (nested or not) on $\Fin m$. If $c(e) = \mathtt{false}$ for all $e \in M$, then every $(i,j) \in M$ satisfies $i < k - 1$; since distinct edges of $M$ have distinct left endpoints, $|M| \le |\{i \in \Fin m : i < k - 1\}| \le k - 1 < k$. If $c(e) = \mathtt{true}$ for all $e \in M$, then every $(i,j) \in M$ satisfies $k - 1 \le i < j < m$; hence all $2|M|$ endpoints of $M$ are pairwise distinct elements of $\{i \in \Fin m : k - 1 \le i\}$, whose cardinality in ordinary integer arithmetic is $\max(0,\, m - k + 1) \le (2n + k - 2) - k + 1 = 2n - 1$ (since $2n - 1 \ge 1 > 0$), giving $2|M| \le 2n - 1$ and $|M| \le n - 1 < n$. Setting $k = n$ via Lemma~\ref{lem:symmetries}(ii) yields the diagonal bound $m \ge 3n - 1$.
+\end{proof}
+
+\section{Safe-subset reductions and exact diagonal values for \texorpdfstring{$n \le 5$}{n <= 5}}\label{sec:main}
+
+To reduce host graphs inductively without creating nested cross-conflicts, we formalize a general safe-subset deletion principle and combine it with a reflective kernel decision-tree verifier.
+
+\begin{definition}[Safe edges and prefixes]\label{def:safe-edge}
+Let $m \in \mathbb{N}$ and $S \subseteq \Fin m$.
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item An ordered pair $e = (u,v) \in \Fin m \times \Fin m$ is \emph{safe in $S$} ($\operatorname{IsSafeEdge}(S,e)$) if $u \in S$, $v \in S$, and for all $x, y \notin S$ with $x < y$, $\neg\operatorname{Nested}(e,(x,y))$.
+  \item For $s \in \mathbb{N}$, the \emph{contiguous prefix} is $\operatorname{contigPrefix}(m,s) = \{x \in \Fin m : x < s\}$.
+  \item For $p, s \in \mathbb{N}$, the \emph{single-hole prefix} is $\operatorname{singleHolePrefix}(m,s,p) = \{x \in \Fin m : x \le s \wedge x \ne p\}$.
+\end{enumerate}
+\end{definition}
+
+\begin{lemma}[Safe-subset union and reduction]\label{lem:safe-reduction}
+Let $S \subseteq \Fin m$ with $|S^{\mathrm{c}}| = m'$, and let $a \le k$ and $b \le n$ \textup{(}\texttt{IsNonNestedMatching.\allowbreak union\_\allowbreak of\_\allowbreak safe} and \texttt{safe\_\allowbreak subset\_\allowbreak reduction}\textup{)}.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item If $M_1$ and $M_2$ are non-nested matchings on $\Fin m$ such that every $e \in M_1$ is safe in $S$ and every $f \in M_2$ has $f_1, f_2 \notin S$, then $M_1 \cup M_2$ is a non-nested matching of cardinality $|M_1| + |M_2|$.
+  \item Suppose $\operatorname{HasNonNestedRamsey}(m', k - a, n - b)$ holds. For any colouring $c$ on $\Fin m$, if $S$ supports both a red non-nested $a$-matching of $S$-safe edges and a blue non-nested $b$-matching of $S$-safe edges, then $c$ admits either a red non-nested $k$-matching or a blue non-nested $n$-matching on $\Fin m$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(i), all endpoints of $M_1$ lie in $S$ and all endpoints of $M_2$ lie in $S^{\mathrm{c}}$, so $M_1$ and $M_2$ are edge- and vertex-disjoint ($|M_1 \cup M_2| = |M_1| + |M_2|$), and for any $e \in M_1$ and $f \in M_2$ we have $f_1 < f_2$ with $f_1, f_2 \notin S$, whence $\neg\operatorname{Nested}(e,f)$ by $\operatorname{IsSafeEdge}(S,e)$. For~(ii), enumerate $S^{\mathrm{c}}$ in strictly increasing order via $\phi : \Fin m' \to \Fin m$. Applying $\operatorname{HasNonNestedRamsey}(m', k - a, n - b)$ to $(p,q) \mapsto c(\phi(p), \phi(q))$ and lifting along $\phi$ via Lemma~\ref{lem:symmetries}(i) produces either a red $(k - a)$-matching or a blue $(n - b)$-matching in $S^{\mathrm{c}}$; taking its union with the safe red $a$-matching or safe blue $b$-matching in $S$ concludes by~(i).
+\end{proof}
+
+\begin{lemma}[Contiguous and single-hole prefix safety]\label{lem:prefix-safety}
+Let $m \in \mathbb{N}$ \textup{(}\texttt{isSafeEdge\_\allowbreak contigPrefix} and \texttt{isSafeEdge\_\allowbreak singleHolePrefix}\textup{)}.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item If $s \le m$, then $|(\operatorname{contigPrefix}(m,s))^{\mathrm{c}}| = m - s$, and every pair $e = (u,v)$ with $u < s$ and $v < s$ is safe in $\operatorname{contigPrefix}(m,s)$. Consequently \textup{(\texttt{union\_split})}, if $M_1, M_2$ are non-nested matchings with $e_2 < t$ for all $e \in M_1$ and $t \le f_1$ for all $f \in M_2$, then $M_1 \cup M_2$ is a non-nested matching of size $|M_1| + |M_2|$.
+  \item If $p \le s < m$, then $|(\operatorname{singleHolePrefix}(m,s,p))^{\mathrm{c}}| = m - s$, and every pair $e = (u,v)$ satisfying $u < p$, $v \le s$, and $v \ne p$ is safe in $\operatorname{singleHolePrefix}(m,s,p)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+In~(i), $\operatorname{contigPrefix}(m,s)$ has $s$ elements, so its complement has $m - s$ elements; if $u, v < s$ and $x < y$ satisfy $x, y \ge s$, then $u, v < s \le x < y$, excluding both nesting orders. Applying Lemma~\ref{lem:safe-reduction}(i) with $S = \operatorname{contigPrefix}(m,t)$ gives \texttt{union\_split}. In~(ii), $\operatorname{singleHolePrefix}(m,s,p) = \{0, \dots, s\} \setminus \{p\}$ has $(s + 1) - 1 = s$ elements, leaving $m - s$ elements in $S^{\mathrm{c}} = \{p\} \cup \{s + 1, \dots, m - 1\}$. For any $x < y$ in $S^{\mathrm{c}}$, $x \ge p$ forces $y > p$ and hence $y > s \ge v$, ruling out $u < x < y < v$, while $u < p \le x$ rules out $x < u < v < y$.
+\end{proof}
+
+To discharge the finite base cases in Lean, the module \texttt{NonNestedMatching/\allowbreak CertEngine.lean} defines an inductive decision-tree type \texttt{CertTree m} with constructors \texttt{leaf color edges} and \texttt{branch u v onFalse onTrue}, evaluated by pure structural recursion in \texttt{verifyCertTree} via \texttt{decide} in the Lean~4 kernel without \texttt{native\_decide}.
+
+\begin{proposition}[Soundness of the reflective tree verifier]\label{prop:cert-sound}
+Let $t : \operatorname{CertTree}(m)$ and let $\mathit{fixedF}$ and $\mathit{fixedT}$ be lists of pairs in $\Fin m \times \Fin m$. If $\operatorname{verifyCertTree}(k,n,t,\mathit{fixedF},\mathit{fixedT}) = \mathtt{true}$, then every colouring $c$ with $c(e) = \mathtt{false}$ on $\mathit{fixedF}$ and $c(e) = \mathtt{true}$ on $\mathit{fixedT}$ admits either a red non-nested $k$-matching or a blue non-nested $n$-matching \textup{(}\texttt{checkLeaf\_\allowbreak sound} and \texttt{verifyCertTree\_\allowbreak sound}\textup{)}.
+\end{proposition}
+\begin{proof}
+At a leaf \texttt{leaf\,b\,es}, \texttt{checkLeaf\,r\,es\,fixed} checks $|\mathit{es}| = r$, $e_1 < e_2$ and $e \in \mathit{fixed}$ for every $e \in \mathit{es}$, and \texttt{OrderedDisjointPair} ($e_1 < f_1$, $e_2 < f_2$, $e_1 \ne f_2$, $e_2 \ne f_1$) for every ordered pair along $\mathit{es}$. Strict left-endpoint order prevents duplicate elements in $\mathit{es}$, so $\mathit{es}.\mathtt{toFinset}$ has size $r$, is monochromatic of colour $b$, and satisfies Lemma~\ref{lem:right-strictmono}. Inductively, at \texttt{branch\,u\,v\,onF\,onT}, splitting on $c(u,v) \in \{\mathtt{false}, \mathtt{true}\}$ prepends $(u,v)$ to $\mathit{fixedF}$ or $\mathit{fixedT}$ and invokes the corresponding subtree.
+\end{proof}
+
+\begin{lemma}[Safe-$3$ boundary forcing and $n = 5$ reduction]\label{lem:safe3-force}
+Let $m \ge 4$ and $n \ge 1$, and define $\operatorname{leftFive}(m) = [(0,1),(0,2),(1,2),(0,3),(1,3)]$ \textup{(}\texttt{safe3\_\allowbreak force\_\allowbreak left}, \texttt{safe3\_\allowbreak force\_\allowbreak right}, and \texttt{hasMonoNonNestedMatching\_\allowbreak five\_\allowbreak of\_\allowbreak offdiag34}\textup{)}.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item If $\operatorname{HasMonoNonNestedMatching}(m - 3, n - 1)$ holds, then for every colouring $c$ on $\Fin m$, either $c$ admits a monochromatic non-nested $n$-matching, or $c(e) = c(0,1)$ for all $e \in \operatorname{leftFive}(m)$ \textup{(}and symmetrically $c(\operatorname{revEdge}(e)) = c(m - 2, m - 1)$ for all $e \in \operatorname{leftFive}(m)$\textup{)}.
+  \item If $\operatorname{HasNonNestedRamsey}(10, 3, 4)$ holds, then $\operatorname{HasMonoNonNestedMatching}(14, 5)$ holds.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+For~(i), the pairs $(0,1)$, $(0,2)$, and $(1,2)$ are safe in $S_1 = \operatorname{contigPrefix}(m,3) = \{0,1,2\}$, while $(0,1)$, $(0,3)$, and $(1,3)$ are safe in $S_2 = \operatorname{singleHolePrefix}(m,3,2) = \{0,1,3\}$ by Lemma~\ref{lem:prefix-safety}. If any $e \in \operatorname{leftFive}(m)$ has $c(e) \ne c(0,1)$, then $\{e\}$ and $\{(0,1)\}$ form safe $(1,1)$-matchings inside $S_1$ or $S_2$, reducing $(m,n,n)$ to $(m - 3, n - 1, n - 1)$ by Lemma~\ref{lem:safe-reduction}(ii). Applying this to $c^{\mathrm{rev}}$ via Lemma~\ref{lem:symmetries}(iii) forces the five mirrored right-end edges.
+
+For~(ii), let $m = 14$ and $n = 5$, and assume $c(0,1) = \mathtt{false}$ by colour-flip symmetry. Given $\operatorname{HasMonoNonNestedMatching}(11,4)$ (proved from $n = 3$ below), part~(i) either finishes or forces $\operatorname{leftFive}(14)$ to \texttt{false} and its mirror to $c(12,13)$. Next, inside $S_4 = \operatorname{contigPrefix}(14,4) = \{0,1,2,3\}$ ($|S_4^{\mathrm{c}}| = 10$), if $c(2,3) \ne c(0,1)$ then $\{(0,2),(1,3)\}$ and $\{(2,3)\}$ form safe $(2,1)$- or $(1,2)$-matchings, reducing $(14,5,5)$ to $\operatorname{HasNonNestedRamsey}(10,3,4)$ (or its colour flip). Symmetrically $c(10,11) = c(12,13)$, so $\{0,1,2,3\}$ is a red $K_4$ and $\{10,11,12,13\}$ is a monochromatic $K_4$ of colour $c(12,13)$ ($12$ forced edges). If $c(12,13) = \mathtt{true}$, Proposition~\ref{prop:cert-sound} applied to \texttt{tree\_14\_5\_opp} ($630$ leaves, Table~\ref{tab:certs}) finishes. If $c(12,13) = \mathtt{false}$, then any edge $x = (u,v)$ in $\{4,5,6,7,8,9\}$ with $c(x) = \mathtt{false}$ immediately yields the red non-nested $5$-matching $\{(0,2),(1,3),x,(10,12),(11,13)\}$; otherwise all $15$ edges on $\{4,\dots,9\}$ are \texttt{true} ($27$ forced edges total) and \texttt{tree\_14\_5\_same} ($35$ leaves, Table~\ref{tab:certs}) finishes.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Kernel-verified decision-tree certificates in module \texttt{CertData.lean} of \texttt{NonNestedMatching/} (evaluated via \texttt{by decide} without \texttt{native\_decide}; $745$ leaves and $1{,}485$ nodes total).}\label{tab:certs}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Lean declaration & $(m,n)$ branch & Fixed $F$ & Fixed $T$ & Leaves & Nodes & Depth \\
+\midrule
+\texttt{tree\_5\_2\_ok} & $(5,2)$ WLOG $c(0,2) = \mathtt{false}$ & $1$ & $0$ & $5$ & $9$ & $4$ \\
+\texttt{tree\_8\_3\_opp\_ok} & $(8,3)$ opposite-colour ends & $5$ & $5$ & $8$ & $15$ & $5$ \\
+\texttt{tree\_11\_4\_opp\_c\_ok} & $(11,4)$ opposite-colour (Var.~C) & $5$ & $5$ & $67$ & $133$ & $16$ \\
+\texttt{tree\_14\_5\_same\_ok} & $(14,5)$ same-colour + blue $K_6$ & $12$ & $15$ & $35$ & $69$ & $13$ \\
+\texttt{tree\_14\_5\_opp\_ok} & $(14,5)$ opposite-colour $K_4$'s & $6$ & $6$ & $630$ & $1{,}259$ & $27$ \\
+\midrule
+\textbf{Total} & & & & $\mathbf{745}$ & $\mathbf{1{,}485}$ & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Restatement of Theorem~\ref{thm:diag-le-five}]\label{thm:diag-five-body}
+For every $1 \le n \le 5$, $\Rnn(n) = 3n - 1$.
+\end{theorem}
+\begin{proof}
+Proposition~\ref{prop:lower-bounds} gives the lower bound $3n - 1$ for every $n \ge 1$, so it suffices to establish $\operatorname{HasMonoNonNestedMatching}(3n - 1, n)$ for $n = 1, 2, 3, 4, 5$.
+
+\smallskip\noindent\emph{Case $n = 1$ ($m = 2$).} The singleton $\{(0,1)\}$ is a monochromatic non-nested $1$-matching.
+
+\smallskip\noindent\emph{Case $n = 2$ ($m = 5$).} Assume $c(0,2) = \mathtt{false}$ by colour symmetry. Along the $5$-cycle $(0,2)$--$(1,3)$--$(2,4)$--$(0,3)$--$(1,4)$, in which consecutive edges are vertex-disjoint and cross: if $c(1,3) = \mathtt{false}$, take $\{(0,2),(1,3)\}$; else if $c(1,4) = \mathtt{false}$, take $\{(0,2),(1,4)\}$; else $c(1,3) = c(1,4) = \mathtt{true}$, so if $c(0,3) = \mathtt{true}$ take $\{(0,3),(1,4)\}$, while if $c(0,3) = \mathtt{false}$ then $c(2,4) = \mathtt{false}$ gives $\{(0,3),(2,4)\}$ and $c(2,4) = \mathtt{true}$ gives $\{(1,3),(2,4)\}$ (verified in \texttt{tree\_5\_2\_ok}).
+
+\smallskip\noindent\emph{Case $n = 3$ ($m = 8$).} Assume $c(0,1) = \mathtt{false}$ by colour symmetry and apply Lemma~\ref{lem:safe3-force}(i) at target $(m,n) = (8,3)$, using the $n - 1 = 2$ bound on $K_5$ ($m - 3 = 5$) established above. If one of the safe-$3$ reductions fires, we obtain a monochromatic non-nested $3$-matching directly; conditional on those reductions not finishing, the five pairs $(0,1)$, $(0,2)$, $(1,2)$, $(0,3)$, and $(1,3)$ are forced to \texttt{false} and the five mirrored pairs $(4,6)$, $(4,7)$, $(5,6)$, $(5,7)$, and $(6,7)$ are forced to $c(6,7)$. Under that forced boundary configuration, if $c(6,7) = \mathtt{false}$, then $\{(0,2),(1,3),(6,7)\}$ is a red non-nested $3$-matching; if $c(6,7) = \mathtt{true}$, splitting on $(1,4)$, $(2,5)$, $(2,6)$, $(1,5)$, and $(3,6)$ closes in $8$ leaves (\texttt{tree\_\allowbreak 8\_\allowbreak 3\_\allowbreak opp\_\allowbreak ok}):
+\begin{itemize}[leftmargin=1.8em]
+  \item If $c(1,4) = \mathtt{false}$: $c(2,5) = \mathtt{false}$ gives red $\{(0,3),(1,4),(2,5)\}$; else $c(2,6) = \mathtt{false}$ gives red $\{(0,3),(1,4),(2,6)\}$; else $c(1,5) = \mathtt{true}$ gives blue $\{(1,5),(2,6),(4,7)\}$; else $c(3,6) = \mathtt{false}$ gives red $\{(0,2),(1,5),(3,6)\}$ and $c(3,6) = \mathtt{true}$ gives blue $\{(2,5),(3,6),(4,7)\}$.
+  \item If $c(1,4) = \mathtt{true}$: $c(2,5) = \mathtt{true}$ gives blue $\{(1,4),(2,5),(6,7)\}$; else $c(3,6) = \mathtt{false}$ gives red $\{(0,1),(2,5),(3,6)\}$ and $c(3,6) = \mathtt{true}$ gives blue $\{(1,4),(3,6),(5,7)\}$.
+\end{itemize}
+
+\smallskip\noindent\emph{Case $n = 4$ ($m = 11$).} Assume $c(0,1) = \mathtt{false}$ by colour symmetry and apply Lemma~\ref{lem:safe3-force}(i) at target $(m,n) = (11,4)$, using the $n - 1 = 3$ result $\operatorname{HasMonoNonNestedMatching}(8,3)$ on $K_8$ ($m - 3 = 8$). If a safe-$3$ reduction fires, we are done; conditional on those safe-$3$ reductions having failed to finish, $\operatorname{leftFive}(11)$ is forced to \texttt{false} and its right-end mirror $\{(7,9),(7,10),(8,9),(8,10),(9,10)\}$ is forced to $c(9,10)$. Under this forced boundary configuration, if $c(9,10) = \mathtt{false}$, then $\{(0,2),(1,3),(7,9),(8,10)\}$ is a red non-nested $4$-matching; if $c(9,10) = \mathtt{true}$, Proposition~\ref{prop:cert-sound} applied to \texttt{tree\_11\_4\_opp\_c\_ok} ($67$ pure-matching leaves, Table~\ref{tab:certs}) closes.
+
+\smallskip\noindent\emph{Case $n = 5$ ($m = 14$).} Proposition~\ref{prop:small-rows} below proves $\operatorname{HasNonNestedRamsey}(2n + 2, 3, n)$ for all $n \ge 3$ using only the cases $n \in \{1,2,3\}$ already established above; specializing to $n = 4$ gives $\operatorname{HasNonNestedRamsey}(10,3,4)$, which discharges $n = 5$ by Lemma~\ref{lem:safe3-force}(ii).
+\end{proof}
+
+\section{Infinite off-diagonal families and general upper bounds}\label{sec:offdiag}
+
+We now establish the infinite off-diagonal families $R^*(k,n) = 2n + k - 1$ for $1 \le k \le 5$ and lift row $r = 5$ to the diagonal upper bound $4n - 6$.
+
+\begin{lemma}[$K_4$ safe-prefix cascade]\label{lem:k4-prefix}
+Let $m \ge 4$, $k \ge 2$, and $n \ge 1$, and assume that
+\[
+  \operatorname{HasNonNestedRamsey}(m - 2, k, n - 1), \quad \operatorname{HasNonNestedRamsey}(m - 3, k - 1, n - 1),
+\]
+and $\operatorname{HasNonNestedRamsey}(m - 4, k - 2, n - 1)$ all hold. Then for every colouring $c$ on $\Fin m$, either $c$ satisfies the $(k,n)$ Ramsey conclusion, or all six edges of $\{0,1,2,3\}$ have colour \texttt{false} \textup{(}\texttt{k4\_\allowbreak has\_\allowbreak true\_\allowbreak reduces}\textup{)}.
+\end{lemma}
+\begin{proof}
+Inspect the six edges of $\{0,1,2,3\}$ in order:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item If $c(0,1) = \mathtt{true}$, $S = \operatorname{contigPrefix}(m,2) = \{0,1\}$ gives a safe $(0,1)$-reduction to $(m - 2, k, n - 1)$ by Lemmas~\ref{lem:safe-reduction} and~\ref{lem:prefix-safety}(i).
+  \item Otherwise $c(0,1) = \mathtt{false}$. If $c(0,2) = \mathtt{true}$ or $c(1,2) = \mathtt{true}$, $S = \operatorname{contigPrefix}(m,3) = \{0,1,2\}$ gives a safe $(1,1)$-reduction via $\{(0,1)\}$ and the blue edge to $(m - 3, k - 1, n - 1)$.
+  \item Otherwise, if $c(0,3) = \mathtt{true}$ or $c(1,3) = \mathtt{true}$, $S = \operatorname{singleHolePrefix}(m,3,2) = \{0,1,3\}$ gives a safe $(1,1)$-reduction via $\{(0,1)\}$ and the blue edge to $(m - 3, k - 1, n - 1)$ by Lemma~\ref{lem:prefix-safety}(ii).
+  \item Otherwise $c(0,2) = c(1,3) = \mathtt{false}$. If $c(2,3) = \mathtt{true}$, $S = \operatorname{contigPrefix}(m,4) = \{0,1,2,3\}$ gives a safe $(2,1)$-reduction via $M_R = \{(0,2),(1,3)\}$ and $M_B = \{(2,3)\}$ to $(m - 4, k - 2, n - 1)$.
+\end{enumerate}
+If none of~(1)--(4) fires, all six edges of $\{0,1,2,3\}$ are \texttt{false}.
+\end{proof}
+
+\begin{proposition}[Rows $k = 1, 2, 3$ and $\Rnn(5) \le 14$]\label{prop:small-rows}
+Formalized as \texttt{hasNonNestedRamsey\_\allowbreak one}, \texttt{hasNonNestedRamsey\_\allowbreak two}, \texttt{hasNonNestedRamsey\_\allowbreak three}, and \texttt{hasMonoNonNestedMatching\_\allowbreak five}:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item $\operatorname{HasNonNestedRamsey}(2n, 1, n)$ holds for all $n \ge 0$.
+  \item $\operatorname{HasNonNestedRamsey}(2n + 1, 2, n)$ holds for all $n \ge 2$~\cite[Theorem~2.9]{BGT24}.
+  \item $\operatorname{HasNonNestedRamsey}(2n + 2, 3, n)$ holds for all $n \ge 3$~\cite[Theorem~2.10]{BGT24}.
+  \item $\operatorname{HasMonoNonNestedMatching}(14, 5)$ holds.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For~(i), $n = 0$ is witnessed by $\emptyset$; for $n + 1$ ($m = 2n + 2$), either $c(0,1) = \mathtt{false}$ gives $\{(0,1)\}$ or peeling $\operatorname{contigPrefix}(m,2)$ reduces $(1, n + 1)$ to $(1,n)$ on $2n$ vertices. For~(ii), induct on $n = 2 + d$: the base $d = 0$ ($m = 5$) is the $n = 2$ case of Theorem~\ref{thm:diag-five-body}, and for $n = 3 + d$ ($m = 2n + 1$), Lemma~\ref{lem:k4-prefix} either reduces to $(2(n - 1) + 1, 2, n - 1)$, $(2(n - 1), 1, n - 1)$, or $(2(n - 1) - 1, 0, n - 1)$ (witnessed by $\emptyset$), or forces $\{0,1,2,3\}$ to \texttt{false}, yielding $\{(0,2),(1,3)\}$. For~(iii), induct on $n = 3 + d$: the base $d = 0$ ($m = 8$) is the $n = 3$ case of Theorem~\ref{thm:diag-five-body}, and for $n = 4 + d$ ($m = 2n + 2 \ge 10$), applying Lemma~\ref{lem:k4-prefix} to both $c$ and $c^{\mathrm{rev}}$ either reduces to $n - 1$ (using rows $3, 2, 1$) or forces $c(0,2) = c(1,3) = c(m - 2, m - 1) = \mathtt{false}$, yielding $\{(0,2),(1,3),(m - 2, m - 1)\}$ via \texttt{union\_split} at $t = 4 \le m - 2$. Finally, setting $n = 4$ in~(iii) gives $\operatorname{HasNonNestedRamsey}(10,3,4)$, proving~(iv) by Lemma~\ref{lem:safe3-force}(ii).
+\end{proof}
+
+\begin{theorem}[Exact off-diagonal row $k = 4$]\label{thm:offdiag-four}
+For every integer $n \ge 4$, $R^*(4,n) = 2n + 3$ \textup{(}\texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak offdiag\_\allowbreak four}\textup{)}.
+\end{theorem}
+\begin{proof}
+Proposition~\ref{prop:lower-bounds} gives $R^*(4,n) \ge 2n + 3$. We prove $\operatorname{HasNonNestedRamsey}(2n + 3, 4, n)$ by induction on $n = 4 + d$. At $d = 0$ ($n = 4$, $m = 11$), this is the $n = 4$ case of Theorem~\ref{thm:diag-five-body}. For the step $n = 5 + d$, set $m = 2n + 3 \ge 13$. Because $m - 2 = 2(n - 1) + 3$, $m - 3 = 2(n - 1) + 2$, and $m - 4 = 2(n - 1) + 1$, the hypotheses of Lemma~\ref{lem:k4-prefix} hold by the induction hypothesis and Proposition~\ref{prop:small-rows}(ii)--(iii). Applying Lemma~\ref{lem:k4-prefix} to $c$ and to $c^{\mathrm{rev}}$ either finishes by induction or forces all six edges of $\{0,1,2,3\}$ and of $\{m - 4, m - 3, m - 2, m - 1\}$ to \texttt{false}. Since $m - 4 \ge 9 > 4$, Lemma~\ref{lem:prefix-safety}(i) (\texttt{union\_split} at $t = 4$) combines $\{(0,2),(1,3)\}$ and $\{(m - 4, m - 2),(m - 3, m - 1)\}$ into a red non-nested $4$-matching.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=stealth, font=\footnotesize]
+  % --- Panel (a): Ordered 2-matchings ---
+  \begin{scope}[shift={(0,3.45)}]
+    \node[anchor=west, font=\footnotesize\bfseries] at (-0.1,1.22) {(a) Ordered $2$-matching patterns};
+    % Separated
+    \foreach \i in {0,1,2,3} {
+      \fill (\i*0.48,0.38) circle (1.4pt);
+    }
+    \draw[thick, red!75!black] (0,0.38) arc (180:0:0.24 and 0.28);
+    \draw[thick, red!75!black] (0.96,0.38) arc (180:0:0.24 and 0.28);
+    \node at (0.72,-0.12) {separated};
+    % Crossing
+    \begin{scope}[shift={(2.10,0)}]
+      \foreach \i in {0,1,2,3} {
+        \fill (\i*0.48,0.38) circle (1.4pt);
+      }
+      \draw[thick, blue!70!black] (0,0.38) arc (180:0:0.48 and 0.42);
+      \draw[thick, blue!70!black] (0.48,0.38) arc (180:0:0.48 and 0.42);
+      \node at (0.72,-0.12) {crossing};
+    \end{scope}
+    % Nested
+    \begin{scope}[shift={(4.30,0)}]
+      \foreach \i in {0,1,2,3} {
+        \fill (\i*0.48,0.38) circle (1.4pt);
+      }
+      \draw[thick, densely dashed, black!70] (0,0.38) arc (180:0:0.72 and 0.50);
+      \draw[thick, densely dashed, black!70] (0.48,0.38) arc (180:0:0.24 and 0.22);
+      \node at (0.72,-0.12) {nested (forbidden)};
+    \end{scope}
+  \end{scope}
+
+  % --- Panel (b): K_7 cross-edges for R*(5,n) ---
+  \begin{scope}[shift={(7.25,3.45)}]
+    \node[anchor=west, font=\footnotesize\bfseries] at (-0.2,1.22) {(b) $K_7$ prefix cross-edges for $R^*(5,n)$};
+    \draw[rounded corners=3pt, fill=red!8, draw=red!55!black] (-0.22,0.16) rectangle (2.92,0.58);
+    \foreach \i in {0,1,2,3,4,5,6} {
+      \fill (\i*0.9,0.38) circle (1.6pt);
+      \node[below=2pt, font=\scriptsize] at (\i*0.9,0.34) {$\i$};
+    }
+    \node[red!65!black, font=\scriptsize] at (1.15,-0.32) {all-red $K_4$};
+    % Secondary queried edges (2,4) and (3,5)
+    \draw[semithick, densely dotted, black!65] (1.8,0.38) arc (180:0:0.9 and 0.34);
+    \draw[semithick, densely dotted, black!65] (2.7,0.38) arc (180:0:0.9 and 0.34);
+    % Core 3-matching Q* = {(1,4), (2,5), (3,6)}
+    \draw[thick, blue!75!black] (0.9,0.38) arc (180:0:1.35 and 0.56);
+    \draw[thick, blue!75!black] (1.8,0.38) arc (180:0:1.35 and 0.62);
+    \draw[thick, blue!75!black] (2.7,0.38) arc (180:0:1.35 and 0.56);
+    \node[blue!75!black, font=\scriptsize] at (4.15,-0.32) {$Q^* = \{(1,4),(2,5),(3,6)\}$ (highlight)};
+  \end{scope}
+
+  % --- Panel (c): Polarized obstruction G_polar(n) ---
+  \begin{scope}[shift={(0.6,0)}]
+    \node[anchor=west, font=\footnotesize\bfseries] at (-0.6,2.25) {(c) Polarized colouring $\Gpolar(n)$ on $\Fin(3n - 1) = A \sqcup B \sqcup C$ ($|S| \le n - 2$)};
+    \draw[rounded corners=3pt, fill=red!10, draw=red!70!black, thick] (0,0.42) rectangle (3.5,1.04);
+    \node at (1.75,0.73) {$A = [0, n - 2]$ (red)};
+    \node[font=\scriptsize] at (1.75,0.10) {$|A| = n - 1$, $\exists\, a^* \in A \setminus S$};
+
+    \draw[rounded corners=3pt, fill=gray!12, draw=black!65, thick] (4.45,0.42) rectangle (8.35,1.04);
+    \node at (6.4,0.73) {$B = [n - 1, 2n - 1]$ (parity)};
+    \node[font=\scriptsize] at (6.4,0.10) {$|B| = n + 1$, $|B \setminus S| \ge 3$};
+
+    \draw[rounded corners=3pt, fill=blue!10, draw=blue!75!black, thick] (9.3,0.42) rectangle (12.8,1.04);
+    \node at (11.05,0.73) {$C = [2n, 3n - 2]$ (blue)};
+    \node[font=\scriptsize] at (11.05,0.10) {$|C| = n - 1$, $\exists\, c^* \in C \setminus S$};
+
+    \draw[thick, red!75!black, <->] (3.55,0.73) -- node[above=1pt, font=\scriptsize] {red} (4.4,0.73);
+    \draw[thick, blue!75!black, <->] (8.4,0.73) -- node[above=1pt, font=\scriptsize] {blue} (9.25,0.73);
+    \draw[semithick, densely dashed, black!70, <->] (2.4,1.06) .. controls (5.2,1.58) and (7.6,1.58) .. node[above=1pt, font=\scriptsize] {$A \times C$: parity $(u+v)\bmod 2$; $(a^*,c^*)$ encloses $B \times B$} (10.4,1.06);
+  \end{scope}
+\end{tikzpicture}
+\caption{(a)~Ordered $2$-matching configurations on four vertices. (b)~Prefix $K_7 = \{0,\dots,6\}$ in Theorem~\ref{thm:offdiag-five}, showing the forced red $K_4$, the crossing triple $Q^*$ (drawn in solid blue as a visual highlight; actual edge colours vary by branch), and auxiliary queried cross-edges $(2,4),(3,5)$ (dotted). (c)~Block structure of $\Gpolar(n)$ for subsets $|S| \le n - 2$ in Definition~\ref{def:polar} and Theorem~\ref{thm:polar-obstruction}.}\label{fig:overview}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Exhaustive $9$-branch partition on $K_7 = \{0,\dots,6\}$ in the proof of Theorem~\ref{thm:offdiag-five}, given all-red $K_4 = \{0,1,2,3\}$ and right-end red $2$-matching $M_R^{\mathrm{suf}}$ ($32{,}768$ residual $K_7$ colourings).}\label{tab:k7-cases}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}rlllr@{}}
+\toprule
+\# & Queried cross-edges & Outcome & Safe $S$ or red $M_5$ witness & Count \\
+\midrule
+1 & $(2,4)=T,\,(3,6)=T$ & Safe $(2,2)$ & $\{0..6\}\setminus\{5\}$, $M_B=\{(2,4),(3,6)\}$ & $8{,}192$ \\
+2 & $(2,4)=T,\,(3,6)=F,\,(2,5)=F$ & Red $M_5$ & $\{(0,1),(2,5),(3,6)\} \cup M_R^{\mathrm{suf}}$ & $4{,}096$ \\
+3 & $(2,4)=T,\,(3,6)=F,\,(2,5)=T,\,(1,4)=F$ & Red $M_5$ & $\{(0,2),(1,4),(3,6)\} \cup M_R^{\mathrm{suf}}$ & $2{,}048$ \\
+4 & $(2,4)=T,\,(3,6)=F,\,(2,5)=T,\,(1,4)=T$ & Safe $(2,2)$ & $\{0..5\}$, $M_B=\{(1,4),(2,5)\}$ & $2{,}048$ \\
+5 & $(2,4)=F,\,(3,5)=F$ & Red $M_5$ & $\{(0,1),(2,4),(3,5)\} \cup M_R^{\mathrm{suf}}$ & $8{,}192$ \\
+6 & $(2,4)=F,\,(3,5)=T,\,(3,6)=F$ & Red $M_5$ & $\{(0,1),(2,4),(3,6)\} \cup M_R^{\mathrm{suf}}$ & $4{,}096$ \\
+7 & $(2,4)=F,\,(3,5)=T,\,(3,6)=T,\,(2,5)=T$ & Safe $(2,2)$ & $\{0..6\}\setminus\{4\}$, $M_B=\{(2,5),(3,6)\}$ & $2{,}048$ \\
+8 & $(2,4)=F,\,(3,5)=T,\,(3,6)=T,\,(2,5)=F,\,(1,4)=T$ & Safe $(2,2)$ & $\{0..5\}$, $M_B=\{(1,4),(3,5)\}$ & $1{,}024$ \\
+9 & $(2,4)=F,\,(3,5)=T,\,(3,6)=T,\,(2,5)=F,\,(1,4)=F$ & Red $M_5$ & $\{(0,3),(1,4),(2,5)\} \cup M_R^{\mathrm{suf}}$ & $1{,}024$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}[Exact off-diagonal row $k = 5$]\label{thm:offdiag-five}
+For every integer $n \ge 5$, $R^*(5,n) = 2n + 4$ \textup{(}\texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak offdiag\_\allowbreak five}\textup{)}.
+\end{theorem}
+\begin{proof}
+Proposition~\ref{prop:lower-bounds} gives $R^*(5,n) \ge 2n + 4$. We prove $\operatorname{HasNonNestedRamsey}(2n + 4, 5, n)$ by induction on $n = 5 + d$. At $d = 0$ ($n = 5$, $m = 14$), this is Proposition~\ref{prop:small-rows}(iv). For the step $n = 6 + d$, set $m = 2n + 4 \ge 16$. Since $m - 2 = 2(n - 1) + 4$, $m - 3 = 2(n - 1) + 3$, and $m - 4 = 2(n - 1) + 2$, Lemma~\ref{lem:k4-prefix} applies via the induction hypothesis, Theorem~\ref{thm:offdiag-four}, and Proposition~\ref{prop:small-rows}(iii). Applying Lemma~\ref{lem:k4-prefix} to $c$ and $c^{\mathrm{rev}}$ either completes the step or forces all six edges of $\{0,1,2,3\}$ and of $\{m - 4, m - 3, m - 2, m - 1\}$ to \texttt{false}, supplying the right-end red $2$-matching $M_R^{\mathrm{suf}} = \{(m - 4, m - 2),(m - 3, m - 1)\}$ with left endpoints at least $m - 4 \ge 12 > 6$.
+
+In \texttt{NonNestedMatching/\allowbreak OffDiagonal.lean} (\texttt{hasNonNestedRamsey\_\allowbreak five}), we query the five cross-edges $\{(1,4),(2,4),(2,5),(3,5),(3,6)\}$ inside $K_7 = \{0,\dots,6\}$ according to the nine mutually exclusive branches of Table~\ref{tab:k7-cases} (partitioning all $2^{15} = 32{,}768$ residual colourings of $K_7$ outside $\{0,1,2,3\}$):
+\begin{itemize}[leftmargin=1.8em]
+  \item In branches $2, 3, 5, 6, 9$, two queried \texttt{false} cross-edges combine with a forced \texttt{false} edge in $\{0,1,2,3\}$ to form a red non-nested $3$-matching on $\{0,\dots,6\}$, whose union with $M_R^{\mathrm{suf}}$ (threshold $t = 7 \le m - 4$, Lemma~\ref{lem:prefix-safety}(i)) is a red non-nested $5$-matching.
+  \item In branches $1, 4, 7, 8$, two queried \texttt{true} cross-edges form a blue non-nested $2$-matching $M_B$ inside a $6$-element prefix $S$ equal to $\operatorname{contigPrefix}(m,6)$, $\operatorname{singleHolePrefix}(m,6,5)$, or $\operatorname{singleHolePrefix}(m,6,4)$, each satisfying $|S^{\mathrm{c}}| = m - 6 = 2(n - 2) + 2$. By Lemma~\ref{lem:prefix-safety}, both $M_R = \{(0,2),(1,3)\}$ and $M_B$ consist of $S$-safe edges (every left endpoint lies strictly below any hole $p \in \{4,5\}$), so Lemma~\ref{lem:safe-reduction}(ii) reduces $(5,n)$ on $\Fin m$ to the $(3, n - 2)$ instance on $2(n - 2) + 2$ vertices proved in Proposition~\ref{prop:small-rows}(iii).
+\end{itemize}
+As a shorter alternate proof not used in the Lean file, one may inspect only the crossing $3$-matching $Q^* = \{(1,4),(2,5),(3,6)\}$ (Figure~\ref{fig:overview}(b)): if two edges of $Q^*$ are \texttt{false}, pairing them with $(0,u)$ for the unused $u \in \{1,2,3\}$ and $M_R^{\mathrm{suf}}$ gives a red $5$-matching; if two edges of $Q^*$ are \texttt{true}, taking $S = \{0,\dots,5\}$, $\{0,\dots,6\}\setminus\{5\}$, or $\{0,\dots,6\}\setminus\{4\}$ respectively gives a safe $(2,2)$-reduction to $(2(n - 2) + 2, 3, n - 2)$.
+\end{proof}
+
+\begin{corollary}[Unified off-diagonal formula for $k \le 5$]\label{cor:offdiag-unified}
+For all integers $1 \le k \le 5$ and $k \le n$, $R^*(k,n) = 2n + k - 1$ \textup{(}\texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak offdiag\_\allowbreak le\_\allowbreak five}\textup{)}.
+\end{corollary}
+\begin{proof}
+Combine Proposition~\ref{prop:lower-bounds} with Proposition~\ref{prop:small-rows}(i)--(iii) ($k = 1, 2, 3$), Theorem~\ref{thm:offdiag-four} ($k = 4$), and Theorem~\ref{thm:offdiag-five} ($k = 5$).
+\end{proof}
+
+\begin{theorem}[Off-Diagonal-to-Diagonal Lifting Principle]\label{thm:row-lifting}
+Let $r \ge 1$ be an integer such that $\operatorname{HasNonNestedRamsey}(2n + r - 1, r, n)$ holds for every $n \ge r$. Then $\operatorname{HasNonNestedRamsey}(2k + 2\ell - (r + 1), k, \ell)$ holds for all $k, \ell \ge r$; in particular, $\Rnn(n) \le 4n - (r + 1)$ for every $n \ge r$ \textup{(}\texttt{hasNonNestedRamsey\_\allowbreak of\_\allowbreak row} and \texttt{hasMonoNonNestedMatching\_\allowbreak of\_\allowbreak row}\textup{)}.
+\end{theorem}
+\begin{proof}
+Proceed by strong induction on $s = k + \ell$ for $k, \ell \ge r$. If $k = r$, then $2k + 2\ell - (r + 1) = 2\ell + r - 1$, which holds by hypothesis; if $\ell = r$, then $2k + 2\ell - (r + 1) = 2k + r - 1$, which holds by applying Lemma~\ref{lem:symmetries}(ii) to $(r,k)$. Otherwise $k, \ell \ge r + 1$, so $m = 2k + 2\ell - (r + 1) \ge 3r + 3 > 2$. The adjacent pair $e_0 = (0,1)$ is safe in $S = \operatorname{contigPrefix}(m,2) = \{0,1\}$ ($|S^{\mathrm{c}}| = m - 2$) by Lemma~\ref{lem:prefix-safety}(i). If $c(e_0) = \mathtt{false}$, a safe $(1,0)$-reduction via $\{e_0\}$ and $\emptyset$ leaves $m - 2 = 2(k - 1) + 2\ell - (r + 1)$ for $(k - 1, \ell)$; if $c(e_0) = \mathtt{true}$, a safe $(0,1)$-reduction leaves $m - 2 = 2k + 2(\ell - 1) - (r + 1)$ for $(k, \ell - 1)$, both covered by the induction hypothesis. Setting $k = \ell = n$ yields $\operatorname{HasMonoNonNestedMatching}(4n - (r + 1), n)$.
+\end{proof}
+
+\begin{corollary}[Restatement of Theorem~\ref{thm:bounds-main}]\label{cor:diag-bounds}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em]
+  \item For every $n \ge 5$, $\operatorname{HasMonoNonNestedMatching}(4n - 6, n)$ holds.
+  \item For every $n \ge 1$, $3n - 1 \le \Rnn(n) \le \max(3n - 1, 4n - 6)$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+Part~(i) applies Theorem~\ref{thm:row-lifting} at $r = 5$ using Theorem~\ref{thm:offdiag-five}. Part~(ii) combines Proposition~\ref{prop:lower-bounds} with part~(i) for $n \ge 5$ (where $\max(3n - 1, 4n - 6) = 4n - 6$) and Theorem~\ref{thm:diag-five-body} for $1 \le n \le 4$ (where $\max(3n - 1, 4n - 6) = 3n - 1$; at $n = 5$ both formulas equal $14$).
+\end{proof}
+
+\section{Structure, sharpness, and polarized horizon obstructions}\label{sec:obstruction}
+
+A natural question is whether a single universal initial step using the colour-independent safety predicate $\operatorname{IsSafeEdge}(S,\cdot)$ of Definition~\ref{def:safe-edge}(1) on a subset of bounded size $|S| \le H$ can reduce every colouring on $3n - 1$ vertices to an instance $(n - a, n - b)$ obeying the conjectured off-diagonal bound $2\max(n - a, n - b) + \min(n - a, n - b) - 1 \le (3n - 1) - |S|$. Equivalently, such a non-empty subset $S$ must satisfy
+\[
+  |S| \le \min(2a + b,\, a + 2b),
+\]
+where $a = |M_R|$ and $b = |M_B|$ are the sizes of $\operatorname{IsSafeEdge}(S,\cdot)$ red and blue non-nested matchings in $S$. For every $n \ge 3$, we construct an explicit colouring $\Gpolar(n)$ on $3n - 1$ vertices on which no non-empty subset $S$ with $|S| \le n - 2$ satisfies this decrement inequality; taking $n \ge H + 2$ excludes a universal initial step of this particular colour-independent kind at any fixed horizon $H$, without ruling out colour-dependent safety criteria, stronger residual bounds, or arguments that inspect global colouring structure before reducing.
+
+\begin{definition}[Polarized colouring]\label{def:polar}
+For $n \ge 3$, partition $\Fin(3n - 1) = A \sqcup B \sqcup C$ into discrete intervals $A = [0, n - 2]$ ($|A| = n - 1$), $B = [n - 1, 2n - 1]$ ($|B| = n + 1$), and $C = [2n, 3n - 2]$ ($|C| = n - 1$), as depicted in Figure~\ref{fig:overview}(c). Define $\Gpolar(n)$ (\texttt{polarColoring\,n}) on pairs $e = (u,v)$ ($u < v$) by
+\[
+  c_{\mathrm{polar}}(u,v) =
+  \begin{cases}
+    \mathtt{false} \text{ (red)}, & \text{if } u < n - 1 \text{ and } v < 2n \quad (e \in A \times (A \cup B)), \\
+    \mathtt{true} \text{ (blue)}, & \text{if } n - 1 \le u \text{ and } 2n \le v \quad (e \in (B \cup C) \times C), \\
+    \operatorname{decide}((u + v) \bmod 2 = 1), & \text{otherwise } (e \in (A \times C) \cup (B \times B)).
+  \end{cases}
+\]
+\end{definition}
+
+\begin{lemma}[Safe-edge block confinement]\label{lem:polar-blocks}
+Let $n \ge 3$ and let $S \subseteq \Fin(3n - 1)$ satisfy $|S| \le n - 2$. For every $e = (u,v)$ with $u < v$ and $\operatorname{IsSafeEdge}(S,e)$, either $v < n - 1$ (so $u, v \in A$) or $2n \le u$ (so $u, v \in C$) \textup{(}\texttt{isSafeEdge\_\allowbreak polar\_\allowbreak blocks}\textup{)}.
+\end{lemma}
+\begin{proof}
+Suppose for contradiction that $n - 1 \le v$ and $u < 2n$. Since $|A| = |C| = n - 1 > |S|$, there exist $a^* \in A \setminus S$ and $c^* \in C \setminus S$. We distinguish four cases:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item $u < n - 1$ and $2n \le v$ ($e \in A \times C$): since $|B| = n + 1 \ge |S| + 3$, $B \setminus S$ contains at least two elements $b_1 < b_2$; then $u < n - 1 \le b_1 < b_2 < 2n \le v$, so $e$ encloses $(b_1, b_2)$, contradicting $\operatorname{IsSafeEdge}(S,e)$.
+  \item $u < n - 1$ and $v < 2n$ ($e \in A \times B$): the prefix $[0,v]$ has size $v + 1 \ge n \ge |S| + 2$, so $[0,v] \setminus S$ contains $w_1 < w_2$. Since $u, v \in S$, $w_1 \ne u$ and $w_2 \ne v$. If $w_1 < u$, then $w_1 < u < v < 2n \le c^*$ so $(w_1, c^*)$ encloses $e$; if $u < w_1$, then $u < w_1 < w_2 < v$ so $e$ encloses $(w_1, w_2)$.
+  \item $n - 1 \le u$ and $2n \le v$ ($e \in B \times C$): symmetrically, $[u, 3n - 2]$ has size $(3n - 1) - u \ge n \ge |S| + 2$, so $[u, 3n - 2] \setminus S$ contains $w_1 < w_2$; if $v < w_2$, then $(a^*, w_2)$ encloses $e$, whereas if $w_2 < v$, then $e$ encloses $(w_1, w_2)$.
+  \item $n - 1 \le u$ and $v < 2n$ ($e \in B \times B$): $a^* < n - 1 \le u < v < 2n \le c^*$, so $(a^*, c^*)$ encloses $e$.\qedhere
+\end{enumerate}
+\end{proof}
+
+\begin{theorem}[Restatement of Theorem~\ref{thm:obstruction-main}]\label{thm:polar-obstruction}
+For every $n \ge 3$ and every $S \subseteq \Fin(3n - 1)$ with $|S| \le n - 2$, any safe red non-nested matching $M_R$ in $S$ and safe blue non-nested matching $M_B$ in $S$ on $\Gpolar(n)$ satisfy $2(|M_R| + |M_B|) \le |S|$ \textup{(}\texttt{polarized\_\allowbreak safe\_\allowbreak horizon\_\allowbreak obstruction}\textup{)}.
+\end{theorem}
+\begin{proof}
+Set $S_A = S \cap A$ and $S_C = S \cap C$. For every $e \in M_R$, Lemma~\ref{lem:polar-blocks} places $e$ in $A^2$ or $C^2$; because $c_{\mathrm{polar}}$ is \texttt{true} throughout $C^2$ whereas $c_{\mathrm{polar}}(e) = \mathtt{false}$, both endpoints of $e$ lie in $S_A$. Symmetrically, because $c_{\mathrm{polar}}$ is \texttt{false} throughout $A^2$, both endpoints of every $e \in M_B$ lie in $S_C$. Since a matching in a vertex set $X$ saturates $2|M|$ distinct vertices of $X$, we obtain $2|M_R| \le |S_A|$ and $2|M_B| \le |S_C|$. As $S_A \cap S_C = \emptyset$ and $S_A \cup S_C \subseteq S$, $2(|M_R| + |M_B|) \le |S_A| + |S_C| \le |S|$ (exported in Lean as \texttt{polarized\_\allowbreak safe\_\allowbreak horizon\_\allowbreak obstruction}). As a prose consequence, whenever $1 \le |S| \le n - 2$, $\min(2a + b, a + 2b) \le \frac{3}{2}(a + b) \le \frac{3}{4}|S| < |S|$, so $|S| \le \min(2a + b, a + 2b)$ fails.
+\end{proof}
+
+\begin{remark}[Informal companion observations and finite checks]\label{rem:companion-obstructions}
+Three companion observations (not formalized in Lean; finite instances checked in \texttt{verify/\allowbreak verify\_\allowbreak nonnested\_\allowbreak ramsey.py} for the parameter ranges specified below) clarify the sharpness of Sections~\ref{sec:offdiag} and~\ref{sec:obstruction}:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2.2em]
+  \item \emph{$\Gpolar(n)$ avoids the hypotheses of Bar\'at--Gy\'arf\'as--T\'oth Theorem~2.6.} Theorem~2.6 of~\cite[p.~6]{BGT24} yields a monochromatic non-nested $n$-matching on $3n - 1$ vertices whenever a colouring contains a clique $K_{2n-1}$ in one colour or a spanning biclique $K_{n-1,2n}$ in the other (with colour swapping allowed). For every $n \ge 3$, $\Gpolar(n)$ avoids both hypotheses in both colours. Parity colouring on $B$ bounds monochromatic cliques inside $B$ by $\lceil(n+1)/2\rceil$: a red clique avoiding $C$ has size at most $(n - 1) + \lceil(n+1)/2\rceil \le 2n - 2$ and a red clique meeting $C$ contains at most one vertex of $C$ and misses $B$, giving size at most $n < 2n - 1$; symmetrically, a blue clique avoiding $A$ has size at most $\lceil(n+1)/2\rceil + (n - 1) \le 2n - 2$ and a blue clique meeting $A$ contains at most one vertex of $A$ and misses $B$, giving size at most $n < 2n - 1$. In any spanning $K_{n-1,2n}$ every vertex has degree at least $n - 1$, whereas vertex $0 \in A$ has blue degree $\lfloor(n - 1)/2\rfloor < n - 1$ (odd vertices in $C$) and vertex $3n - 2 \in C$ has red degree $\lceil(n - 1)/2\rceil < n - 1$ (even-sum partners in $A$), excluding spanning $K_{n-1,2n}$ in blue and red respectively (checked in \texttt{verify\_\allowbreak nonnested\_\allowbreak ramsey.py} for $n \le 7$, with exhaustive clique/biclique scans for $3 \le n \le 6$).
+  \item \emph{Finite horizon thresholds on $\Gpolar(n)$.} Block confinement (Lemma~\ref{lem:polar-blocks}) fails at $|S| = n - 1$: $S = \{0,\dots,n-3,n-1\}$ makes $(0, n - 1) \in A \times B$ safe (since $S^{\mathrm{c}} \cap [0, n - 1] = \{n - 2\}$ contains at most one vertex). Note that $b > 0$ already occurs at $|S| = n$ for $n \ge 4$ (e.g., at $n = 4$, $S = \{0,1,9,10\}$ has safe red $(0,1)$ and safe blue $(9,10)$ with $2(a + b) = 4 \le |S|$). At $|S| = n + 1$, the contiguous prefix $S = \{0,\dots,n\}$ violates $2(a + b) \le |S|$ for every $n \ge 3$: $(n - 1, n) \in B \times B$ has odd sum $2n - 1$ ($b \ge 1$), while $S$ supports a safe red non-nested matching of size $a = \lceil n/2 \rceil$ (pairing $(0,1),\dots$ and, for odd $n = 2r + 1$, replacing the tail with crossing $(2r - 2, 2r), (2r - 1, 2r + 1) \in A \times B$), giving $2(a + b) \ge n + 2 > |S|$. Exhaustive checks in \texttt{verify\_\allowbreak nonnested\_\allowbreak ramsey.py} confirm that $n + 1$ is the least size violating $2(a + b) \le |S|$ and that qualifying diagonal reductions ($1 \le a, b \le n - 1$ and $|S| \le \min(2a + b, a + 2b)$) begin at $|S| = 4, 7, 8$ for $n \in \{3,4,5\}$ (default \texttt{--selfcheck}) and at $|S| = 11, 12$ for $n = 6, 7$ (\texttt{--polar-n67}), providing finite evidence consistent with $2n - 1 - (n \bmod 2)$ across $3 \le n \le 7$.
+  \item \emph{All-subset blocking colouring on $K_{11}$ and coefficient frontier.} On $K_{11}$ ($n = 4$), colouring only the eight pairs
+  \[
+    E_{\mathrm{blue}} = \{(2,10),\, (3,9),\, (3,10),\, (4,8),\, (5,6),\, (5,7),\, (5,8),\, (6,7)\}
+  \]
+  blue and all remaining $47$ edges red avoids monochromatic $K_7$ (every blue clique has size $\le 3$, and $\Fin 11$ partitions into $6$ blue cliques $\{0\},\{1\},\{2,10\},\{3,9\},\{4,8\},\{5,6,7\}$ bounding red cliques by $6$) and spanning $K_{3,8}$ in both colours (vertices $0$ and $1$ have blue degree $0 < 3$, excluding a spanning blue $K_{3,8}$, while any spanning red $K_{3,8}$ has its $3$-vertex side equal to a union of blue connected components, whose sizes are $1, 1, 4, 5$ and never sum to $3$). Across all $\sum_{s=3}^{9} \binom{11}{s} = 1{,}969$ subsets $S \subseteq \Fin 11$ with $3 \le |S| \le 9$, zero subsets satisfy $1 \le a, b \le 3$ and $|S| \le \min(2a + b, a + 2b)$ (all $1{,}969$ subsets and $K_7$/$K_{3,8}$ avoidance checked in \texttt{verify\_\allowbreak nonnested\_\allowbreak ramsey.py}). Finally, Proposition~\ref{prop:lower-bounds} shows that none of the linear coefficients $(2, 1, -1)$ in $R^*(k,n) = 2n + k - 1$ can be lowered, while Theorem~\ref{thm:row-lifting} shows that advancing exact row $r$ lowers the diagonal bound to $4n - (r + 1)$.
+\end{enumerate}
+\end{remark}
+
+\section{Formalization}\label{sec:formal}
+
+\subsection{Comparator boundary and module architecture}\label{subsec:lean}
+The formalization is verified in Lean~4 (\texttt{v4.36.0}) against Mathlib (\texttt{v4.36.0}, commit \texttt{fc4f59e5\allowbreak 77feb1a4\allowbreak 956671bc\allowbreak 04ac18aa\allowbreak af8cd842}). To keep memory bounded during kernel replay without umbrella imports, \texttt{Challenge.lean} and the shared definitions module \texttt{NonNestedMatching/\allowbreak Defs.lean} replace the upstream wrapper (\texttt{FormalConjecturesUtil}) with seven targeted \texttt{Mathlib.*} modules, while matching the upstream file \texttt{FormalConjectures/\allowbreak Arxiv/\allowbreak 2511.02892/\allowbreak NonNestedMatching.lean} character-for-character on every shared definition ($1{,}597$ characters, zero diffs). Furthermore, \texttt{Solution.lean} directly imports the eight proof submodules under \texttt{NonNestedMatching/} and does not import \texttt{Challenge.lean}; compatibility between the problem specification (where \texttt{Challenge.lean} carries six permitted \texttt{sorry} statement stubs) and the proof is audited externally by \texttt{leanprover/\allowbreak comparator} via \texttt{comparator.json}, which selects all six declarations in \texttt{Solution.lean} with permitted axioms restricted to \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, and with zero \texttt{sorry} and zero \texttt{native\_decide} across \texttt{Solution.lean}, \texttt{NonNestedMatching.lean}, \texttt{NonNestedMatching/*.lean}, and \texttt{Audit.lean}.
+
+\begin{table}[t]
+\centering
+\caption{Alignment between numbered manuscript statements and Lean~4 declarations in namespace \texttt{Arxiv.\gl 2511.02892\gr}.}\label{tab:formal}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.32in}>{\raggedright\arraybackslash}p{2.40in}ll@{}}
+\toprule
+Paper item & Lean~4 declaration(s) & Module & Tier \\
+\midrule
+Thm.~\ref{thm:diag-le-five} / Thm.~\ref{thm:diag-five-body} & \texttt{ramsey\_\allowbreak non\_\allowbreak nested.\allowbreak variants.\allowbreak three\_\allowbreak mul\_\allowbreak sub\_\allowbreak one\_\allowbreak le\_\allowbreak five} & \texttt{Solution} & Comparator \\
+Thm.~\ref{thm:offdiag-main}(i) / Thm.~\ref{thm:offdiag-four} & \texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak offdiag\_\allowbreak four} & \texttt{Solution} & Comparator \\
+Thm.~\ref{thm:offdiag-main}(ii) / Thm.~\ref{thm:offdiag-five} & \texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak offdiag\_\allowbreak five} & \texttt{Solution} & Comparator \\
+Thm.~\ref{thm:offdiag-main}(iii) / Cor.~\ref{cor:offdiag-unified} & \texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak offdiag\_\allowbreak le\_\allowbreak five} & \texttt{Solution} & Comparator \\
+Thm.~\ref{thm:bounds-main}(i) / Cor.~\ref{cor:diag-bounds}(i) & \texttt{hasMonoNonNestedMatching\_\allowbreak four\_\allowbreak mul\_\allowbreak sub\_\allowbreak six} & \texttt{Solution} & Comparator \\
+Thm.~\ref{thm:bounds-main}(ii) / Cor.~\ref{cor:diag-bounds}(ii) & \texttt{ramsey\_\allowbreak non\_\allowbreak nested\_\allowbreak bounds} & \texttt{Solution} & Comparator \\
+Thm.~\ref{thm:obstruction-main} / Thm.~\ref{thm:polar-obstruction} & \texttt{polarized\_\allowbreak safe\_\allowbreak horizon\_\allowbreak obstruction} ($2(a+b) \le |S|$; corollary in prose) & \texttt{Obstruction} & Lean + prose \\
+Lem.~\ref{lem:right-strictmono}, Prop.~\ref{prop:sorted-seq} & \texttt{isNonNestedMatching\_\allowbreak iff\_\allowbreak right\_\allowbreak strictMono}, \texttt{card\_\allowbreak and\_\allowbreak isNonNestedMatching\_\allowbreak iff\_\allowbreak exists\_\allowbreak strictMono} & \texttt{Foundations} & Lean export \\
+Lem.~\ref{lem:symmetries}, Prop.~\ref{prop:lower-bounds} & \texttt{image\_\allowbreak strictMono}, \texttt{image\_\allowbreak revEdge}, \texttt{not\_\allowbreak hasNonNestedRamsey\_\allowbreak of\_\allowbreak lt} & \texttt{Foundations}, \texttt{Lifting} & Lean export \\
+Lem.~\ref{lem:safe-reduction}, Lem.~\ref{lem:prefix-safety} & \texttt{safe\_\allowbreak subset\_\allowbreak reduction}, \texttt{isSafeEdge\_\allowbreak singleHolePrefix} & \texttt{Lifting} & Lean export \\
+Prop.~\ref{prop:cert-sound}, Lem.~\ref{lem:safe3-force} & \texttt{verifyCertTree\_\allowbreak sound}, \texttt{safe3\_\allowbreak force\_\allowbreak left}, \texttt{hasMonoNonNestedMatching\_\allowbreak five\_\allowbreak of\_\allowbreak offdiag34} & \texttt{CertEngine}, \texttt{SmallCerts} & Lean export \\
+Lem.~\ref{lem:k4-prefix}, Prop.~\ref{prop:small-rows} & \texttt{k4\_\allowbreak has\_\allowbreak true\_\allowbreak reduces}, \texttt{hasNonNestedRamsey\_\allowbreak one/\allowbreak two/\allowbreak three}, \texttt{hasMonoNonNestedMatching\_\allowbreak five} & \texttt{OffDiagonal} & Lean export \\
+Thm.~\ref{thm:row-lifting}, Lem.~\ref{lem:polar-blocks} & \texttt{hasNonNestedRamsey\_\allowbreak of\_\allowbreak row}, \texttt{isSafeEdge\_\allowbreak polar\_\allowbreak blocks} & \texttt{Lifting}, \texttt{Obstruction} & Lean export \\
+Rem.~\ref{rem:companion-obstructions} & Companion degree/clique arguments and finite checks ($n \le 5$, $K_{11}$ in \texttt{--selfcheck}; $n = 6,7$ via \texttt{--polar-n67}) & \texttt{verify/*.py} & Informal \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Formal coverage and audit locks}\label{subsec:coverage}
+Table~\ref{tab:formal} distinguishes three verification tiers: (i) the six headline Ramsey declarations in \texttt{Solution.\allowbreak lean} selected and audited against \texttt{Challenge.\allowbreak lean} by \texttt{comparator.\allowbreak json}; (ii) unselected Lean~4 exports in the modules under \texttt{NonNested\allowbreak Matching/} establishing the supporting structural lemmas, the general row-$r$ lifting theorem, and the inequality $2(|M_R| + |M_B|) \le |S|$ of \texttt{polarized\_\allowbreak safe\_\allowbreak horizon\_\allowbreak obstruction}; and (iii) prose consequences and informal companion remarks not exported as separate Lean theorems, specifically the non-empty decrement consequence $|S| > \min(2a + b, a + 2b)$ in Theorems~\ref{thm:obstruction-main} and~\ref{thm:polar-obstruction} (deduced in prose from $2(a + b) \le |S|$ for $|S| \ge 1$) and Remark~\ref{rem:companion-obstructions}. In addition, \texttt{Audit.\allowbreak lean} imports \texttt{Solution} and verifies all five unit tests from upstream \texttt{NonNested\allowbreak Matching.\allowbreak lean}, upper-triangular colouring invariance, concrete instantiations ($R^*(4,6) = 15$, $R^*(5,6) = 16$, $\Rnn(6) \le 18$, $\Rnn(7) \le 22$), and axiom footprints via \texttt{\#print} \texttt{axioms} across all six comparator theorems and the polarized safe-edge bound. Both \texttt{Challenge} and \texttt{Solution} were replayed through \texttt{lean\allowbreak checker} (including \texttt{--fresh} replay on \texttt{Solution}).
+
+\section{Computational methods and reproducibility}\label{sec:comp}
+
+The finite decision trees in \texttt{NonNestedMatching/\allowbreak CertData.lean} (Table~\ref{tab:certs}) were constructed via counterexample-guided abstraction refinement (CEGAR) and dynamic-programming tree compaction over extracted unsatisfiable cores (without claiming global leaf-count minimality); restricting to pure matching leaves ($630$ leaves and $1{,}259$ nodes for $(14,5)$ with opposite-colour endpoints) required zero auxiliary safe-cut glue lemmas, while chunking declarations to at most $3$ nested \texttt{branch} constructors each (with \texttt{leaf} nodes permitted below those three branches, leaving Table~\ref{tab:certs}'s full tree depths unchanged) kept each per-tree kernel \texttt{decide} reduction under $0.5$~seconds on the reference test machine (Windows~11 x86\_64, Lean~\texttt{v4.36.0}).
+
+To provide an independent check outside Lean, \texttt{verify/verify\_nonnested\_ramsey.py} (using only the Python~3 standard library and \texttt{verify/certificates.json}) recomputes from scratch:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item equivalence of four definitions of non-nested matchings (\texttt{Challenge.\allowbreak IsNonNestedMatching}, sorted-endpoint monotonicity, $1221$-pattern avoidance, and FIFO $1$-queue sweep) across $85{,}153$ predicate comparisons over four enumerated input passes with overlaps (exhaustive over all $2^{m^2}$ subsets of $\Fin m \times \Fin m$ for $m \le 4$ [$66{,}067$], exhaustive over all $2^{\binom{m}{2}}$ upper-triangular subsets for $m \le 5$ [$1{,}100$, giving Motzkin counts $1, 1, 2, 4, 9, 21$], size-$\le 3$ subsets on $m = 5$ [$2{,}626$], and $15 \times 2^{10}$ single-invalid-pair augmentations on $m = 5$ [$15{,}360$]; $0$ mismatches);
+  \item $336$ Cockayne--Lorimer lower-bound triples ($77$ diagonal); $7$ separate JSON decision trees in \texttt{certificates.json} (validated by a JSON leaf/path soundness model that also checks topological indexing and branch non-redundancy, covering the five \texttt{CertData.lean} trees of Table~\ref{tab:certs} plus JSON-only $(2,1)$ [$1$ leaf] and $(11,4)$ Variant~B [$64$ leaves]); all $1{,}024$ $K_4$ boundary configurations ($2^{10}$); both a $9$-rule $\le 1$-hole prefix grouping of all $2^{21} = 2{,}097{,}152$ $K_7$ colourings ($31 \times 2^{16}$ non-all-red five-edge boundary cases plus $65{,}536$ all-red extensions) and direct replay of Table~\ref{tab:k7-cases}'s $5$-cross-edge $9$-branch tree across all $2^{15} = 32{,}768$ residual $K_7$ colourings ($0$ uncovered); $1{,}600$ row-lifting pairs; and $\Gpolar(n)$ invariants ($n = 3..6$), degree/prefix checks ($n = 3..7$), exact least thresholds ($n = 3,4,5$ in \texttt{--selfcheck}, and $n = 6,7$ via \texttt{--polar-n67}), and all $1{,}969$ subsets $3 \le |S| \le 9$ on the $8$-blue-edge $K_{11}$ colouring;
+  \item $6$ injected negative controls (corrupted leaf matchings, unfixed leaf edges, sub-threshold $m = 3n - 2$, and horizon breaches on $\Gpolar(3)$), all rejected (measured at $\approx 1.6$~seconds on Windows~11 x86\_64, CPython~3.14).
+\end{enumerate}
+Anyone can reproduce the Lean build, kernel replay, and standalone verifier from the repository root with:
+\begin{verbatim}
+lake exe cache get
+lake build Challenge Solution Audit
+lake env leanchecker -v Challenge
+lake env leanchecker -v Solution
+lake env leanchecker --fresh Solution
+python verify/verify_nonnested_ramsey.py --selfcheck
+python verify/verify_nonnested_ramsey.py --polar-n67
+\end{verbatim}
+
+\section{Related work and status of the problem}\label{sec:related}
+
+\paragraph{\textbf{Originating conjectures and catalogue status.}}
+Bar\'at, Gy\'arf\'as, and T\'oth~\cite{BGT24} posed Conjecture~2.5 ($\Rnn(n) = 3n - 1$) and multicolour Conjecture~2.8 (specializing at $t = 2$ colours to $R^*(k,n) = 2n + k - 1$ for $1 \le k \le n$), proving $R^*(2,n) = 2n + 1$, $R^*(3,n) = 2n + 2$, and $\Rnn(n) \le 4n - 3$ via convex crossing matchings (whose extremal colourings on $K_{4r}$ were recently characterized in Lean~4 by Fern\'andez-Burl\'o~\cite{FB26}). Bar\'at~\cite{Bar25} proposed the diagonal question as Problem~1.1 in Onderko's collection of open problems from the 33rd Workshop on Cycles and Colourings (stating the elementary bounds $3n - 1 \le \Rnn(n) \le 4n - 2$, describing an informal improvement by a small constant, and reporting small-case checks through $n = 5$ or $6$). On December~12, 2026, \texttt{FormalConjectures/\allowbreak Arxiv/\allowbreak 2511.02892/\allowbreak NonNestedMatching.lean} was merged into \texttt{google-deepmind/\allowbreak formal-conjectures}~\cite{FC26} via Pull Request~\texttt{\#9433} (closing Issue~\texttt{\#9430}, file commit \texttt{a8dbfb69\allowbreak c8c69d5a\allowbreak 7a776872\allowbreak f1b6d058\allowbreak 790de5a6}, pinned repository commit \texttt{e9d6584f\allowbreak 46a23a9b\allowbreak 04d3a5ad\allowbreak 09071b6b\allowbreak 5cc9f322}), formalizing the shared predicates, proving $n = 1$ (\texttt{three\_\allowbreak mul\_\allowbreak sub\_\allowbreak one\_\allowbreak one}), and recording \texttt{ramsey\_\allowbreak non\_\allowbreak nested} and \texttt{three\_\allowbreak mul\_\allowbreak sub\_\allowbreak one} as open research problems.
+
+\paragraph{\textbf{Unpublished $4n - 6$ bound and single-colour Tur\'an developments.}}
+In~\cite[Section~3.2, pp.~14--15]{BFT25}, Bar\'at, Freschi, and T\'oth reported as secondary source an unpublished personal communication~\cite{FKKSZ} (Ref.~[12], p.~18) of Frankl, Kov\'acs, K\"odm\"on, Szab\'o, and Z\'olomy improving the constant $3$ in $4n - 3$ to $6$, without a published proof or an explicit $n$-range in the displayed bound (because $4\cdot 4 - 6 = 10 < 11 = \Rnn(4)$, $n \ge 5$ is the applicable domain); audited public repositories and institutional archives through December~13, 2026 contain no preprint or published proof of~\cite{FKKSZ}, so Theorem~\ref{thm:bounds-main}(i) independently proves and formalizes $\Rnn(n) \le 4n - 6$ ($n \ge 5$) via row-$5$ lifting without claiming priority over that announcement. Bar\'at, Freschi, and T\'oth also posed single-colour Tur\'an Conjecture~2.6 ($\operatorname{ex}_<(m, \neg\text{Nest-}M_k) = (k - 1)m$ for $m \ge 2k$) and showed conditionally in~\cite[Lemma~3.3, p.~15]{BFT25} that it would imply $\Rnn(n) \le (2 + \sqrt{3})n$. Subsequently, Jandhyala~\cite{Jan26} proved the plain Tur\'an bound for $k = 3, 4$ and refuted its strong form at $k = 4$, Geng~\cite{Gen26} gave a separate Lean~4 proof for $k = 3$, and de~Castro~\cite{dC26a} disproved plain Conjecture~2.6 for every $k \ge 5$, establishing positive excess $\ge (k - 1)m + 1$ for all $m \ge 2k + 1$~\cite[Proposition~4.2]{dC26a} and quadratic excess $\binom{\lfloor(k+1)/3\rfloor}{2} = \Theta(k^2)$ for $m \ge 2k + 2\lfloor(k+1)/3\rfloor - 3$~\cite[Theorem~4.5 and Corollary~4.8]{dC26a}, closing off the direct hypothesis of~\cite[Lemma~3.3]{BFT25}. Separately, Zheng~\cite{Zhe26} studied supersaturation and Ramsey multiplicity for $n = 2$, while de~Castro~\cite{dC26b} (formalized in \texttt{lefttosolve2/\allowbreak open-math-agents}~\cite{OMA26}) disproved the $3$-colour generalization~\cite[Conjecture~4.1(i)]{BGT24} on $K_{10}$, leaving the $2$-colour problems unaffected.
+
+\paragraph{\textbf{External finite computations and audit scope boundary.}}
+External computational repositories checked $\Rnn(n) = 3n - 1$ for $4 \le n \le 7$ via CaDiCaL/Kissat with DRAT certificates in \texttt{TRBF/kogaion}~\cite{Kog26} (leaving $n \ge 8$ open and Lean~4 unattempted), checked $12$ finite $(k,\ell)$ pairs total ($3$ diagonal for $n = 4, 5, 6$ and $9$ strictly off-diagonal) via PySAT/MiniSat in~\cite{US26} (unformalized), and recorded a C\# DPLL lower-bound colouring witness at $(n,m) = (6,16)$ without an $n = 6$ upper-bound output in~\cite{Tom26}. Thus $\Rnn(n) = 3n - 1$ is externally SAT/DRAT-checked for $n = 6, 7$ by Kogaion~\cite{Kog26} outside this Lean package's exact diagonal range $1 \le n \le 5$ (building on the $n = 1$ theorem in upstream~\cite{FC26}), while $n \ge 8$ remains open. Across public indexed sources audited on December~13, 2026 (including the Palomar Formalization Registry, \texttt{google-deepmind/\allowbreak formal-conjectures}, arXiv, Zenodo, DataCite, Crossref, Semantic Scholar, and GitHub, with zero matching Palomar entries found for this problem), we found no prior proof of the two-colour infinite families $R^*(4,n) = 2n + 3$ ($n \ge 4$) or $R^*(5,n) = 2n + 4$ ($n \ge 5$), no published proof of $\Rnn(n) \le 4n - 6$ ($n \ge 5$), and no prior Lean~4 proofs of $2 \le n \le 5$, $R^*(4,n)$, $R^*(5,n)$, or $\Rnn(n) \le 4n - 6$; coverage across private, unindexed, anti-bot-gated, unpublished~\cite{FKKSZ}, or concurrent work is undetermined, and no priority claim is made.
+
+\section{Conclusion and open problems}\label{sec:conclusion}
+
+By combining single-hole safe-prefix reductions on $K_4$ and $K_7$ with reflective kernel decision trees, we resolved the $k = 4$ and $k = 5$ two-colour infinite rows of Conjecture~2.8 of Bar\'at, Gy\'arf\'as, and T\'oth~\cite{BGT24} and lifted row $r = 5$ to $\Rnn(n) \le 4n - 6$ for all $n \ge 5$, while Theorem~\ref{thm:obstruction-main} shows that on $\Gpolar(n)$ ($n \ge 3$), no non-empty subset $|S| \le n - 2$ satisfies $|S| \le \min(2a + b, a + 2b)$ under colour-independent $\operatorname{IsSafeEdge}$ (excluding a universal initial step of that specific kind at fixed horizon $H$ via $n \ge H + 2$, without ruling out colour-dependent or structure-inspecting arguments). Two concrete open directions stand out:
+\begin{enumerate}[label=\textup{(\arabic*)},leftmargin=2.2em]
+  \item \emph{Full diagonal conjecture:} Formalize $\Rnn(n) = 3n - 1$ for $n = 6, 7$ in Lean (certified externally via SAT/DRAT in~\cite{Kog26}), and prove or disprove $\Rnn(n) = 3n - 1$ for $n \ge 8$.
+  \item \emph{Higher off-diagonal rows and sub-$4n$ asymptotics:} Establish $R^*(k,n) = 2n + k - 1$ for $k \ge 6$ (each row $r$ automatically yields $\Rnn(n) \le 4n - (r + 1)$ for $n \ge r$ by Theorem~\ref{thm:row-lifting}), or prove $\Rnn(n) \le (4 - \varepsilon)n + O(1)$ for some constant $\varepsilon > 0$. Note that an unconditional single-colour Tur\'an upper bound $\operatorname{ex}_<(m, \neg\text{Nest-}M_k) \le (k - 1)m + c k^2 + O(k)$ with $c < 1/4$ (between de~Castro's $1/18$ lower bound~\cite{dC26a} and~\cite[Theorem~2.5]{BFT25}'s $1/2$ upper bound) would imply $\Rnn(n) \le (2 + \sqrt{3 + 4c})n + O(1) < 4n$.
+\end{enumerate}
+
+\section*{Acknowledgements}
+
+The author thanks the Mathlib community and the contributors to \texttt{google-deepmind/\allowbreak formal-conjectures} for \texttt{NonNestedMatching.lean}, as well as J\'anos Bar\'at, Andr\'as Gy\'arf\'as, Andrea Freschi, G\'eza T\'oth, E.~J.~Cockayne, P.~J.~Lorimer, N\'ora Frankl, Benedek Kov\'acs, Lili K\"odm\"on, Barnab\'as Szab\'o, and Krist\'of Z\'olomy for foundational work on ordered and striped matching Ramsey numbers.
+
+\section{Disclosure of AI assistance}\label{sec:ai}
+
+This research was conducted by Lucas Flowers (human author, research lead, and responsible maintainer). Under the author's direction, \texttt{gemini-4-carbon} (Google DeepMind, accessed via T3 Code's emulated Antigravity driver) carried out candidate problem screening, CEGAR and dynamic-programming certificate generation, mathematical proof construction for the $K_4$/$K_7$ prefix cascades, row-lifting principle, and $\Gpolar(n)$ safe-edge bound, Lean~4 (\texttt{v4.36.0}) formalization, standalone Python verification, and manuscript/package drafting; \texttt{gemini-4-neon} (Google DeepMind) executed a separate read-only prior-art audit; and \texttt{gpt-6.2-sol} (OpenAI Codex CLI) executed read-only pre-submission editorial review. No AI system is listed as an author, and the human author takes sole responsibility for the mathematical accuracy, formalization fidelity, citations, and public claims of this work.
+
+\section*{Code and data availability}
+
+The complete Lean~4 formalization (\texttt{Challenge.lean}, \texttt{Solution.lean}, \texttt{NonNestedMatching/\allowbreak *.lean}, and \texttt{Audit.lean}), \texttt{comparator.json}, \texttt{formalization.yaml}, standalone pure-Python verifier (\texttt{verify/verify\_nonnested\_ramsey.py} and \texttt{verify/certificates.json}), and LaTeX source of this manuscript are included in this submission snapshot under the Apache~2.0 license.
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{Bar25}
+J.~Bar\'at, \emph{Non-nested matching} (Problem~1.1), in A.~Onderko (ed.), \emph{Open problems of the 33rd Workshop on Cycles and Colourings}, author-posted preprint (2025), p.~2. \href{https://arxiv.org/abs/2511.02892v1}{arXiv:2511.02892v1}
+
+\bibitem{BFT25}
+J.~Bar\'at, A.~Freschi, and G.~T\'oth, \emph{Matchings avoiding ordered patterns}, author-posted preprint (2025), 19~pp. (\S3.2, pp.~14--15, and Ref.~[12], p.~18). \href{https://arxiv.org/abs/2512.15461v2}{arXiv:2512.15461v2}
+
+\bibitem{BGT24}
+J.~Bar\'at, A.~Gy\'arf\'as, and G.~T\'oth, \emph{Monochromatic spanning trees and matchings in ordered complete graphs}, J. Graph Theory \textbf{105} (2024), no.~4, 523--541 (author-posted preprint \href{https://arxiv.org/abs/2210.10135v2}{arXiv:2210.10135v2}). \href{https://doi.org/10.1002/jgt.23058}{doi:10.1002/jgt.23058}
+
+\bibitem{CL75}
+E.~J.~Cockayne and P.~J.~Lorimer, \emph{The Ramsey number for stripes}, J. Austral. Math. Soc. \textbf{19} (1975), no.~2, 252--256. \href{https://doi.org/10.1017/S1446788700029554}{doi:10.1017/S1446788700029554}
+
+\bibitem{dC26a}
+P.~M.~M.~de~Castro, \emph{Minimum blockers and extremal graphs for nonnested matchings}, author-posted preprint (2026), 30~pp. \href{https://arxiv.org/abs/2609.14484v2}{arXiv:2609.14484v2}
+
+\bibitem{dC26b}
+P.~M.~M.~de~Castro, \emph{Counterexamples to the multicolor nonnested matching conjecture}, Hexagon Math preprint \texttt{2610.00329v1} (2026). \url{https://hexagonmath.org/2610.00329v1}
+
+\bibitem{FB26}
+A.~Fern\'andez-Burl\'o, \emph{The extremal $2$-colourings for monochromatic crossing matchings in convex position}, Zenodo preprint (2026), 9~pp. \href{https://doi.org/10.5281/zenodo.24636383}{doi:10.5281/zenodo.24636383}
+
+\bibitem{FC26}
+The Formal Conjectures Authors, \emph{\texttt{FormalConjectures/\allowbreak Arxiv/\allowbreak 2511.02892/\allowbreak NonNestedMatching.lean}}, in \texttt{google-deepmind/\allowbreak formal-conjectures}, commit \texttt{e9d6584f\allowbreak 46a23a9b\allowbreak 04d3a5ad\allowbreak 09071b6b\allowbreak 5cc9f322} (PR~\texttt{\#9433}, Dec.~12, 2026). \url{https://github.com/google-deepmind/formal-conjectures/blob/e9d6584f46a23a9b04d3a5ad09071b6b5cc9f322/FormalConjectures/Arxiv/2511.02892/NonNestedMatching.lean}
+
+\bibitem{FKKSZ}
+N.~Frankl, B.~Kov\'acs, L.~K\"odm\"on, B.~Szab\'o, and K.~Z\'olomy, personal communication improving the constant in $4n - 3$ to $6$, reported as Ref.~[12] (p.~18) in~\cite[\S3.2, pp.~14--15]{BFT25}.
+
+\bibitem{Gen26}
+Q.~Geng, \emph{A Vertex-Merging Proof of the Non-Nested Three-Matching Bound in Lean~4}, Zenodo archive and GitHub repository \texttt{Eichlier/\allowbreak nonnested-matchings-lean} (Dec.~13, 2026). \href{https://doi.org/10.5281/zenodo.25146202}{doi:10.5281/zenodo.25146202}
+
+\bibitem{Jan26}
+V.~Jandhyala, \emph{Non-nested matchings in ordered graphs: the cases $k = 3$ and $k = 4$}, Zenodo preprint (Nov.~26, 2026), 12~pp. \href{https://doi.org/10.5281/zenodo.24547648}{doi:10.5281/zenodo.24547648}
+
+\bibitem{Kog26}
+Open Problems Hunter (Kogaion Lab), \emph{Bar\'at non-nested matching ordered Ramsey ($n = 4..7$ SAT/DRAT verification report)}, in \texttt{TRBF/kogaion}, commit \texttt{4f3d3f86\allowbreak 24b82824\allowbreak 1d550e81\allowbreak f5113851\allowbreak ee435e55} (Nov.~27, 2026). \href{https://github.com/TRBF/kogaion/blob/4f3d3f8624b828241d550e81f5113851ee435e55/problems/barat-non-nested-matching-ordered-ramsey/verification.md}{\texttt{TRBF/kogaion/.../verification.md}}
+
+\bibitem{OMA26}
+Open Math Agents Contributors, \emph{Lean~4 counterexample \texttt{proofs/\allowbreak arxiv-2210.10135.lean} to $3$-colour Conjecture~4.1(i)}, in \texttt{lefttosolve2/\allowbreak open-math-agents}, commit \texttt{795b5604\allowbreak 60a002ed\allowbreak 3eb54d52\allowbreak d8f2b88a\allowbreak a9af9a6a} (PR~\texttt{\#56611}, Nov.~29, 2026). \url{https://github.com/lefttosolve2/open-math-agents/blob/795b560460a002ed3eb54d52d8f2b88aa9af9a6a/proofs/arxiv-2210.10135.lean}
+
+\bibitem{Tom26}
+\texttt{Tomi9029}, \emph{\texttt{MonochromaticNon-nestedMatching} (\texttt{Result}: $(n,m)=(6,16)$ SAT witness)}, GitHub repository, commit \texttt{b54dce5d\allowbreak c709d4e9\allowbreak a58657f8\allowbreak 31e86e71\allowbreak 3abe85a5} (Nov.~30, 2026). \href{https://github.com/Tomi9029/MonochromaticNon-nestedMatching/blob/b54dce5dc709d4e9a58657f831e86e713abe85a5/Result}{\texttt{Tomi9029/.../Result}}
+
+\bibitem{US26}
+\texttt{josephcarlo102480-beep}, \emph{Ordered non-nested matching Ramsey numbers: SAT certificates for small cases (\texttt{ARXM-30137}, \texttt{RESULTS.md})}, commit \texttt{00c9192c\allowbreak 7c6232f7\allowbreak 52e30370\allowbreak 43e3825e\allowbreak e7ab1e7d} (submitted as PR~\texttt{\#2795} to \texttt{Okidoki9903/\allowbreak unsolved-science}, Nov.~30, 2026). \href{https://github.com/josephcarlo102480-beep/unsolved-science/blob/00c9192c7c6232f752e3037043e3825ee7ab1e7d/submissions/graveyard/ARXM-30137/artifacts/josephcarlo102480-beep-problem-1-1-nonnested-sat-n6/RESULTS.md}{\texttt{josephcarlo102480-beep/.../RESULTS.md}}
+
+\bibitem{Zhe26}
+H.~Zheng, \emph{Supersaturation and Ramsey multiplicity for non-nested matchings of size two}, Zenodo preprint (Dec.~13, 2026), 19~pp. \href{https://doi.org/10.5281/zenodo.25143853}{doi:10.5281/zenodo.25143853}
+
+\end{thebibliography}
+
+\end{document}

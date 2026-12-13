@@ -1,5 +1,5 @@
 name = "non-nested-matching"
-version = "0.1.0"
+version = "1.0.0"
 defaultTargets = ["Challenge", "Solution"]
 
 [leanOptions]
@@ -14,6 +14,10 @@ rev = "v4.36.0"
 [[lean_lib]]
 name = "Challenge"
 roots = ["Challenge"]
+
+[[lean_lib]]
+name = "NonNestedMatching"
+roots = ["NonNestedMatching"]
 
 [[lean_lib]]
 name = "Solution"

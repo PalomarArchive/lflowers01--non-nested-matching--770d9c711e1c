@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this formalization or companion paper, please cite it as below."
+title: "Exact Off-Diagonal Families and Upper Bounds for Monochromatic Non-Nested Matchings in Ordered Complete Graphs"
+type: software
+version: "1.0.0"
+# Aligned with lakefile.toml version = "1.0.0". Pre-release submission snapshot; add public repository-code and Zenodo DOI after P10 release and P12 registration.
+license: "Apache-2.0"
+authors:
+  - family-names: "Flowers"
+    given-names: "Lucas"
+    affiliation: "Purdue University"
+    email: "flower58@purdue.edu"
+keywords:
+  - "Ramsey theory"
+  - "ordered graphs"
+  - "non-nested matchings"
+  - "queue layouts"
+  - "Lean 4"
+  - "Mathlib"
+  - "formal verification"
+preferred-citation:
+  type: article
+  title: "Off-Diagonal Ordered Ramsey Numbers, Improved General Upper Bounds, and Safe-Subset Horizon Obstructions for Non-Nested Matchings"
+  authors:
+    - family-names: "Flowers"
+      given-names: "Lucas"
+      affiliation: "Purdue University"
+  year: 2026
+  notes: "Companion manuscript included at paper/paper.pdf in this submission snapshot."
