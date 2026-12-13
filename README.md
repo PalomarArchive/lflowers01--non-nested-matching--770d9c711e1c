@@ -1,9 +1,9 @@
 # Lean 4 Proofs of Barát–Gyárfás–Tóth Two-Colour Off-Diagonal Conjecture 2.8 (k ≤ 5) and Ordered Non-Nested Matching Bounds
 
-**Preflight Workflow:** [`.github/workflows/palomar-preflight.yml`](.github/workflows/palomar-preflight.yml) (`PalomarSubmission` `mode: full`, `palomar-standard-v1`, required on the public GitHub commit prior to Palomar intake)  
+[![Palomar Mechanical Preflight](https://github.com/lflowers01/non-nested-matching/actions/workflows/palomar-preflight.yml/badge.svg)](https://github.com/lflowers01/non-nested-matching/actions/workflows/palomar-preflight.yml)
 
-**Author & Maintainer:** Lucas Flowers (Purdue University, `lflowers01`)  
-**AI Assistance:** Google Antigravity (`gemini-4-carbon`, proof/formalization/drafting; `gemini-4-neon`, read-only prior-art and fallback editorial audits; via emulated T3 Code driver) and OpenAI Codex (`gpt-6.2-sol`, read-only editorial review)  
+**Author & Maintainer:** Lucas Daniel Flowers (Purdue University, `lflowers01`)  
+**AI Co-Investigator & Formalization System:** Google Antigravity (`gemini-4-carbon`, proof/formalization/drafting; `gemini-4-neon`, read-only prior-art and fallback editorial audits; via emulated T3 Code driver) and OpenAI Codex (`gpt-6.2-sol`, read-only editorial review)  
 **Paper (PDF):** [`paper/paper.pdf`](paper/paper.pdf) ([LaTeX source](paper/paper.tex))  
 **Toolchain:** Lean `v4.36.0` · Mathlib `v4.36.0` (`fc4f59e577feb1a4956671bc04ac18aaaf8cd842`) · Zero `sorry` and zero `native_decide` in `Solution.lean` and `NonNestedMatching/*.lean`  
 
@@ -112,7 +112,7 @@ All six `comparator.json` theorems in [`Solution.lean`](Solution.lean) (and the 
 
 ## Attribution & AI Disclosure
 
-**Human Author & Responsible Maintainer:** **Lucas Flowers** (Purdue University, `flower58@purdue.edu`; `lflowers01`) directed the research, verified all mechanical and mathematical gates, and takes sole responsibility for the repository and companion manuscript.  
+**Human Author & Responsible Maintainer:** **Lucas Daniel Flowers** (Purdue University, `lflowers01`) directed the research, verified all mechanical and mathematical gates, and takes sole responsibility for the repository and companion manuscript.  
 **AI Assistance:** Under the author's direction, `gemini-4-carbon` (Google DeepMind, accessed via T3 Code's emulated Antigravity integration) carried out candidate screening, finite certificate search, mathematical proof construction, Lean 4 formalization, standalone Python verification, and manuscript/package drafting; `gemini-4-neon` (Google DeepMind) executed separate read-only prior-art and fallback editorial audits; and `gpt-6.2-sol` (OpenAI Codex CLI, read-only) executed pre-submission editorial review. Per Palomar's human-authorship policy, `project.authors` and `project.responsible_maintainers` in [`formalization.yaml`](formalization.yaml) list only the human author, while `automation` and `review` record the automated systems' roles.
 
 ---
